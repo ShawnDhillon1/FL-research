@@ -1,0 +1,116 @@
+"""flower-tutorial: A Flower / PyTorch app."""
+import numpy as np
+import torch, os
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from flwr.app import ArrayRecord, ConfigRecord, Context
+from flwr.serverapp import Grid, ServerApp
+#from flwr.serverapp.strategy import FedAvg
+from .task import Net
+from .flower_tutorialSTRGY import VdbQdrantFilteredFedAvg
+
+# Create ServerApp
+app = ServerApp()
+
+@app.main()
+def main(grid: Grid, context: Context) -> None:
+    """Main entry point for the ServerApp."""
+
+    # Read run config
+    fraction_train: float = context.run_config["fraction-train"] # what fraction of clients selected to tran
+    num_rounds: int = context.run_config["num-server-rounds"]
+    lr: float = context.run_config["lr"] # lr controls how large each training update is
+
+    # Load global model
+    global_model = Net()
+    ckpt_path = "final_model.pt"
+    if os.path.exists(ckpt_path):
+        print(f"[Checkpoint] Loading {ckpt_path} to resume training")
+        # dictionary containing model params(weight,biases)
+        state_dict = torch.load(ckpt_path, map_location="cpu")
+        # use saved weights as current params
+        global_model.load_state_dict(state_dict)
+    else:
+        print("[Checkpoint] No checkpoint found, starting fresh")
+    arrays = ArrayRecord(global_model.state_dict())# takes model weights and wraps them in flower
+
+    strategy = VdbQdrantFilteredFedAvg(
+    fraction_train=fraction_train,
+    drop_fraction=0.2,             
+    qdrant_url="http://localhost:6333",
+    collection="fl_updates",
+    top_k=10,# when comparing updates check 10 most similiar vectors
+    bootstrap_rounds= 5, # first five rounds as baseline phase
+)
+    result = strategy.start(
+        grid=grid,
+        initial_arrays=arrays, # provides intial global model weights
+        train_config=ConfigRecord({"lr": lr}), # sends training config to clients
+        num_rounds=num_rounds,
+    )
+    print("DEBUG eval_history:", strategy.eval_history)
+    print("DEBUG detection_history:", strategy.detection_history)
+    # check if have data
+    if strategy.eval_history:
+
+    # Accuracy plot3, _ means ignore, only want round number 
+        eval_rounds = [r for r, _, _ in strategy.eval_history] # loops each tuple in eval hitory
+        accs = [a for _, _, a in strategy.eval_history] # extracts accuracy value from eahc tuple
+
+        plt.figure(figsize=(6, 4))
+        plt.plot(eval_rounds, accs, marker="o", label="Model Accuracy")
+        plt.xlabel("Communication Round")
+        plt.ylabel("Accuracy")
+        plt.ylim(.80, 1) 
+        # show rounds as whole numbers
+        plt.xticks(range(1, num_rounds + 1))
+        # show accuracy as 80,85,90,95,100
+        plt.yticks([0.80, 0.85, 0.90, 0.95, 1.00], ["0.80", "0.85", "0.90", "0.95", "1.00"])
+        plt.title("Accuracy Across Rounds")
+        plt.grid(True)
+        plt.legend(loc="lower right")
+        plt.tight_layout()
+        plt.savefig("accuracy_rounds.png", dpi=300)
+        print("Saved accuracy_rounds.png")
+
+    #  Poisoned detections plot (BAR CHART)
+    # Build a dict {round: hit} so we can fill missing rounds with 0
+        det_map = {}
+
+    # Expected: [(round, hit), ...] where hit is 0/1 (or >0),checks if det_hist is a list
+        if isinstance(strategy.detection_history, list) and len(strategy.detection_history) > 0:
+            first = strategy.detection_history[0] # stores first item
+
+        # list of tuples, 
+            if isinstance(first, (tuple, list)) and len(first) >= 2: # check if first entry is tuple
+                for r, h in strategy.detection_history:
+                    det_map[int(r)] = int(h>0) # converst value to 0 or 1 from r,h # change >0 for 1 poisoned client
+                    # if h >0 true then 1 if h >0 false then 0
+
+        #  plain list like [0,1,0,...] aligned by index (round 1 = index 0)
+            else:
+                for i, h in enumerate(strategy.detection_history, start=1): # creates round numbers starting from 1
+                    det_map[i] = int(h > 0)
+
+    # Force x-axis to show ALL rounds you ran
+        rounds_all = list(range(1, num_rounds + 1))# creates list 
+        hits_all = [det_map.get(r, 0) for r in rounds_all]# looks up if detection happened
+
+        plt.figure(figsize=(8, 4))
+        plt.bar(rounds_all, hits_all)
+        plt.xticks(rounds_all)  # show every round tick (1..10 if num_rounds=10)
+        plt.xlabel("Communication Round")
+        plt.ylabel("Poisoned Client Detected (0/1)")
+        plt.yticks([0, 1])
+        plt.title(f"Poisoned Client Detection Over {num_rounds} Rounds")
+        plt.ylim(0, 1) # changed for 2 poisoned clients
+        plt.grid(True, axis="y", alpha=0.3)
+        plt.tight_layout()
+        plt.savefig("poisoned_detections_bar.png", dpi=300)
+        print("Saved poisoned_detections_bar.png")
+
+        total_hits = sum(hits_all) # adds all detection values together
+        print(f"Total poisoned detections: {total_hits}/{num_rounds} rounds")
+    else:
+        print("No eval_history found; skipping plots.")
