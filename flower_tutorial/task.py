@@ -41,21 +41,9 @@ mnist_transform = Compose([
         Normalize((0.1307,), (0.3081,))
     ])
 
-train_base = datasets.MNIST(
-        root=DATA_DIR,
-        train=True,
-        download=True,
-        transform=mnist_transform
-    )
 
-test_base = datasets.MNIST(
-        root=DATA_DIR,
-        train=False,
-        download=True,
-        transform=mnist_transform
-    )
 def create_non_iid_partitions(dataset, num_clients=5, shards_per_client=2, seed=42):
-        labels = np.array(dataset.targets)
+        labels = np.asarray(dataset.targets)
 
     # Sort sample indices according to their labels
         sorted_indices = np.argsort(labels)
