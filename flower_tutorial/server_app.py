@@ -49,6 +49,12 @@ def main(grid: Grid, context: Context) -> None:
         train_config=ConfigRecord({"lr": lr}), # sends training config to clients
         num_rounds=num_rounds,
     )
+    # Save trained global model checkpoint
+    state_dict = result.arrays.to_torch_state_dict()
+    torch.save(state_dict, ckpt_path)
+
+    print(f"[Checkpoint] Saved model to {ckpt_path}")
+    
     print("DEBUG eval_history:", strategy.eval_history)
     print("DEBUG detection_history:", strategy.detection_history)
     # check if have data
