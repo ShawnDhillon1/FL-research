@@ -97,7 +97,14 @@ class MNISTClientDataset(Dataset):
 def load_data(
         partition_id: int, 
         num_partitions: int
+        attack_active: bool = False
         ):
+    POISON_CLIENT_ID = 4
+
+    is_poisoned = (
+        partition_id == POISON_CLIENT_ID
+        and attack_active
+        )
 
         assert num_partitions == 5, "Expect exactly 5 MNIST clients"
         assert 0 <= partition_id < num_partitions
@@ -142,6 +149,10 @@ def load_data(
         train_ds = MNISTClientDataset(
             train_base,
             train_partitions[partition_id]
+            poisoned=is_poisoned,
+            attack="noise",
+            poison_fraction=1.0,
+            seed=42
         )
 
         test_ds = MNISTClientDataset(

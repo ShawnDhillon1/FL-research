@@ -74,6 +74,11 @@ class VdbQdrantFilteredFedAvg(FedAvg):
         #creates dictionary where keys are paramter names,values are numpy versions
         #                removes gradient tracking, tensor is on cpu,
         self._global_np = {k: v.detach().cpu().numpy() for k, v in state_dict.items()}
+
+        round_config = ConfigRecord({**dict(train_config),
+        "server_round": server_round,
+        "attack_active": server_round > self.bootstrap_rounds,})
+
         return super().configure_train(server_round, arrays, train_config, grid)
 
     # makes sure qdrant collection exists
@@ -102,7 +107,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
         global_np = self._global_np
         keys = list(global_np.keys())
         ################hardcoded for assumption, just for expirements, might have to get rid for real clients#############
-        POISON_IDS = set()
+        POISON_IDS = [4]
         # Collect client updates Δ_i
         client_ids: List[int] = [] # which client each vector belongs to
         vectors: List[np.ndarray] = [] # embedded feature vectors for each client

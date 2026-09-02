@@ -26,7 +26,15 @@ def train(msg: Message, context: Context):
     partition_id = context.node_config["partition-id"]# gets current clients ID
     num_partitions = context.node_config["num-partitions"]
     #calls load_data function and loads data for client
-    trainloader, _ = load_data(partition_id, num_partitions)
+    server_round = int(
+    msg.content["config"]["server_round"]
+    )
+
+    attack_active = bool(
+    msg.content["config"]["attack_active"]
+    )
+
+    trainloader, _ = load_data(partition_id, num_partitions,attack_active=attack_active)
 
     # Call the training function
     train_loss = train_fn(
