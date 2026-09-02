@@ -102,7 +102,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
         global_np = self._global_np
         keys = list(global_np.keys())
         ################hardcoded for assumption, just for expirements, might have to get rid for real clients#############
-        POISON_IDS = {4}
+        POISON_IDS = set()
         # Collect client updates Δ_i
         client_ids: List[int] = [] # which client each vector belongs to
         vectors: List[np.ndarray] = [] # embedded feature vectors for each client
