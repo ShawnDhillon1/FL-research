@@ -107,7 +107,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
         global_np = self._global_np
         keys = list(global_np.keys())
         ################hardcoded for assumption, just for expirements, might have to get rid for real clients#############
-        POISON_IDS = [4]
+        POISON_IDS = {4}
         # Collect client updates Δ_i
         client_ids: List[int] = [] # which client each vector belongs to
         vectors: List[np.ndarray] = [] # embedded feature vectors for each client
@@ -286,10 +286,10 @@ class VdbQdrantFilteredFedAvg(FedAvg):
 
         ################ SOFT DECISON ###############
 
-        #k_drop = int(np.ceil(self.drop_fraction * n)) # computes how many clients to drop
-        #k_drop = max(0, min(k_drop, n - 1))  # never drop all, aggregation will fail
-        # sorts clients indices by score high to lowest. then top k drop
-        #drop_idx = np.argsort(scores)[::-1][:k_drop]
+        k_drop = int(np.ceil(self.drop_fraction * n)) # computes how many clients to drop
+        k_drop = max(0, min(k_drop, n - 1))  # never drop all, aggregation will fail
+         sorts clients indices by score high to lowest. then top k drop
+        drop_idx = np.argsort(scores)[::-1][:k_drop]
 
         ############### HARD DECISION THRESHOLD ##############
         #mean_score = float(np.mean(scores))
@@ -306,6 +306,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
         #)
 
         ################ DISAGREEMENT SCORE ##############
+        """
         qdrant_threshold = float(np.mean(qdrant_scores) + np.std(qdrant_scores))
         faiss_threshold = float(np.mean(faiss_scores) + np.std(faiss_scores))
         chroma_threshold = float(np.mean(chroma_scores) + np.std(chroma_scores))
@@ -340,7 +341,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
                 f"disagreement={disagreement_score:.4f} | "
                 f"decision={decision}"
             )
-            
+            """
         drop_idx = np.array(drop_idx, dtype=int)
 
         # starts by keeping all clients
