@@ -39,7 +39,7 @@ def main(grid: Grid, context: Context) -> None:
     fraction_train=fraction_train,
     drop_fraction=0.2,             
     qdrant_url="http://localhost:6333",
-    collection="fl_updates",
+    collection="fl_updates_mnist",
     top_k=10,# when comparing updates check 10 most similiar vectors
     bootstrap_rounds= 5, # first five rounds as baseline phase
 )

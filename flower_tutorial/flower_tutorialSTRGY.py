@@ -42,11 +42,11 @@ class VdbQdrantFilteredFedAvg(FedAvg):
         self.faiss_vectors = []
         # CHROMA
         self.chroma_client = chromadb.PersistentClient(
-            path="./chroma_storage"
+            path="./chroma_storage_mnist"
         )
         self.chroma_collection = (
             self.chroma_client.get_or_create_collection(
-                name="fl_updates_chroma"
+                name="fl_updates_chroma_mnist"
             )
         )
 
