@@ -73,13 +73,22 @@ class VdbQdrantFilteredFedAvg(FedAvg):
         state_dict = arrays.to_torch_state_dict()
         #creates dictionary where keys are paramter names,values are numpy versions
         #                removes gradient tracking, tensor is on cpu,
-        self._global_np = {k: v.detach().cpu().numpy() for k, v in state_dict.items()}
+        self._global_np = {
+            k: v.detach().cpu().numpy() 
+            for k, v in state_dict.items()
+        }
 
-        round_config = ConfigRecord({**dict(train_config),
-        "server_round": server_round,
-        "attack_active": server_round > self.bootstrap_rounds,})
+        round_config = ConfigRecord({
+            **dict(train_config),
+            "server_round": server_round,
+            "attack_active": server_round > self.bootstrap_rounds,})
 
-        return super().configure_train(server_round, arrays, train_config, grid)
+        return super().configure_train(
+            server_round, 
+            arrays, 
+            round_config, 
+            grid
+        )
 
     # makes sure qdrant collection exists
     def _ensure_collection(self, dim: int) -> None:
@@ -288,7 +297,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
 
         k_drop = int(np.ceil(self.drop_fraction * n)) # computes how many clients to drop
         k_drop = max(0, min(k_drop, n - 1))  # never drop all, aggregation will fail
-         sorts clients indices by score high to lowest. then top k drop
+        #sorts clients indices by score high to lowest. then top k drop
         drop_idx = np.argsort(scores)[::-1][:k_drop]
 
         ############### HARD DECISION THRESHOLD ##############

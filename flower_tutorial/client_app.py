@@ -27,11 +27,11 @@ def train(msg: Message, context: Context):
     num_partitions = context.node_config["num-partitions"]
     #calls load_data function and loads data for client
     server_round = int(
-    msg.content["config"]["server_round"]
+    msg.content["config"].get("server_round",0)
     )
 
     attack_active = bool(
-    msg.content["config"]["attack_active"]
+    msg.content["config"].get("attack_active",False)
     )
 
     trainloader, _ = load_data(partition_id, num_partitions,attack_active=attack_active)

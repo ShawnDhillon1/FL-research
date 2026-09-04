@@ -77,15 +77,58 @@ def create_non_iid_partitions(dataset, num_clients=5, shards_per_client=2, seed=
     
 class MNISTClientDataset(Dataset):
 
-        def __init__(self, dataset, indices):
+        def __init__(self, dataset, indices,poisoned=False,attack="noise",poison_fraction=1.0,seed=42):
             self.dataset = dataset
             self.indices = np.asarray(indices)
+
+            self.poisoned = poisoned
+            self.attack = attack
+            self.poison_fraction = poison_fraction
+            self.seed = seed
 
         def __len__(self):
             return len(self.indices)
 
         def __getitem__(self, i):
-            image, label = self.dataset[int(self.indices[i])]
+
+            dataset_index = int(self.indices[i])
+
+            image, label = self.dataset[dataset_index]
+
+            # Only manipulate data belonging to the malicious client
+            if self.poisoned:
+
+                # Deterministic RNG so the same image receives
+                # the same corruption every time it is loaded
+                rng = np.random.default_rng(
+                    self.seed + dataset_index
+                )
+
+            # Decide whether this particular sample is poisoned
+                if rng.random() < self.poison_fraction:
+
+                    # --------------------------------------
+                    # RANDOM-PIXEL DATA POISONING
+                    # Same idea as previous CIFAR experiment
+                    # --------------------------------------
+                    if self.attack == "noise":
+
+                        generator = torch.Generator()
+                        generator.manual_seed(
+                            self.seed + dataset_index
+                        )
+
+                        # Create random raw pixel values in [0, 1]
+                        image = torch.rand(
+                            image.shape,
+                            generator=generator,
+                            dtype=image.dtype
+                        )
+                        # Apply the same MNIST normalization
+                        image = (
+                            image - 0.1307
+                        ) / 0.3081
+
 
             return {
             "img": image,
@@ -96,8 +139,8 @@ class MNISTClientDataset(Dataset):
 
 def load_data(
         partition_id: int, 
-        num_partitions: int
-        attack_active: bool = False
+        num_partitions: int,
+        attack_active: bool = False,
         ):
     POISON_CLIENT_ID = 4
 
@@ -106,73 +149,73 @@ def load_data(
         and attack_active
         )
 
-        assert num_partitions == 5, "Expect exactly 5 MNIST clients"
-        assert 0 <= partition_id < num_partitions
+    assert num_partitions == 5, "Expect exactly 5 MNIST clients"
+    assert 0 <= partition_id < num_partitions
 
-        mnist_transform = Compose([
-            ToTensor(),
-            Normalize((0.1307,), (0.3081,))
+    mnist_transform = Compose([
+        ToTensor(),
+        Normalize((0.1307,), (0.3081,))
         ])
 
     # Official MNIST training set
-        train_base = datasets.MNIST(
-            root=DATA_DIR,
-            train=True,
-            download=True,
-            transform=mnist_transform
-        )
+    train_base = datasets.MNIST(
+        root=DATA_DIR,
+        train=True,
+        download=True,
+        transform=mnist_transform
+    )
 
     # Official MNIST testing set
-        test_base = datasets.MNIST(
-            root=DATA_DIR,
-            train=False,
-            download=True,
-            transform=mnist_transform
-        )
+    test_base = datasets.MNIST(
+        root=DATA_DIR,
+        train=False,
+        download=True,
+        transform=mnist_transform
+    )
 
     # Create non-IID partitions
-        train_partitions = create_non_iid_partitions(
-            train_base,
-            num_clients=num_partitions,
-            shards_per_client=2,
-            seed=42
-        )
+    train_partitions = create_non_iid_partitions(
+        train_base,
+        num_clients=num_partitions,
+        shards_per_client=2,
+        seed=42
+    )
 
-        test_partitions = create_non_iid_partitions(
-            test_base,
-            num_clients=num_partitions,
-            shards_per_client=2,
-            seed=42
-        )
+    test_partitions = create_non_iid_partitions(
+        test_base,
+        num_clients=num_partitions,
+        shards_per_client=2,
+        seed=42
+    )
 
     # Give this Flower client its portion of MNIST
-        train_ds = MNISTClientDataset(
-            train_base,
-            train_partitions[partition_id]
-            poisoned=is_poisoned,
-            attack="noise",
-            poison_fraction=1.0,
-            seed=42
-        )
+    train_ds = MNISTClientDataset(
+        train_base,
+        train_partitions[partition_id],
+        poisoned=is_poisoned,
+        attack="noise",
+        poison_fraction=1.0,
+        seed=42
+    )
 
-        test_ds = MNISTClientDataset(
-            test_base,
-            test_partitions[partition_id]
-        )
+    test_ds = MNISTClientDataset(
+        test_base,
+        test_partitions[partition_id]
+    )
 
-        trainloader = DataLoader(
-            train_ds,
-            batch_size=32,
-            shuffle=True
-        )
+    trainloader = DataLoader(
+        train_ds,
+        batch_size=32,
+        shuffle=True
+    )
 
-        testloader = DataLoader(
-            test_ds,
-            batch_size=32,
-            shuffle=False
-        )
+    testloader = DataLoader(
+        test_ds,
+        batch_size=32,
+        shuffle=False
+    )
 
-        return trainloader, testloader
+    return trainloader, testloader
    
 
 
