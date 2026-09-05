@@ -77,13 +77,14 @@ def create_non_iid_partitions(dataset, num_clients=5, shards_per_client=2, seed=
     
 class MNISTClientDataset(Dataset):
 
-        def __init__(self, dataset, indices,poisoned=False,attack="noise",poison_fraction=1.0,seed=42):
+        def __init__(self, dataset, indices,poisoned=False,attack="noise",poison_fraction=1.0,noise_strength=1.0,seed=42):
             self.dataset = dataset
             self.indices = np.asarray(indices)
 
             self.poisoned = poisoned
             self.attack = attack
             self.poison_fraction = poison_fraction
+            self.noise_strength = noise_strength
             self.seed = seed
 
         def __len__(self):
@@ -107,10 +108,8 @@ class MNISTClientDataset(Dataset):
             # Decide whether this particular sample is poisoned
                 if rng.random() < self.poison_fraction:
 
-                    # --------------------------------------
                     # RANDOM-PIXEL DATA POISONING
                     # Same idea as previous CIFAR experiment
-                    # --------------------------------------
                     if self.attack == "noise":
 
                         generator = torch.Generator()
@@ -119,15 +118,18 @@ class MNISTClientDataset(Dataset):
                         )
 
                         # Create random raw pixel values in [0, 1]
-                        image = torch.rand(
+                        noise = torch.rand(
                             image.shape,
                             generator=generator,
                             dtype=image.dtype
                         )
+                        # normalize random noise same way as MNIST
+                        noise = (noise - 0.1307) / 0.3081
                         # Apply the same MNIST normalization
                         image = (
-                            image - 0.1307
-                        ) / 0.3081
+                            (0.50 - self.noise_strength) * image
+                            + self.noise_strength * noise
+                        ) 
 
 
             return {
@@ -149,7 +151,7 @@ def load_data(
         and attack_active
         )
 
-    assert num_partitions == 10, "Expect exactly 5 MNIST clients"
+    assert num_partitions == 10, "Expect exactly 10 MNIST clients"
     assert 0 <= partition_id < num_partitions
 
     mnist_transform = Compose([
