@@ -199,4 +199,4 @@ checkpoints/
 
 # Environment variables / secrets
 .env
-.env.*
+.env.*chroma_storage_mnist/

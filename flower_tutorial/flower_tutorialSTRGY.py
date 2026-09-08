@@ -146,9 +146,9 @@ class VdbQdrantFilteredFedAvg(FedAvg):
             reply_by_index.append(msg)
 
             # ROUNDS 1–10: PURE BASELINE (NO DROPPING)
-        if server_round <= self.bootstrap_rounds:
-            print(f"[Round {server_round}] Baseline phase: no dropping (poison blocked)")
-            return super().aggregate_train(server_round, reply_by_index)
+        #if server_round <= self.bootstrap_rounds:
+            #print(f"[Round {server_round}] Baseline phase: no dropping (poison blocked)")
+            #return super().aggregate_train(server_round, reply_by_index)
 
         #returns client mebedding vectors into 2D matrix
         V = np.stack(vectors, axis=0).astype(np.float32)
@@ -290,6 +290,9 @@ class VdbQdrantFilteredFedAvg(FedAvg):
                 for cid in client_ids
             ],
         )
+        if server_round <= self.bootstrap_rounds:
+            print(f"[Round {server_round}] Baseline phase: no dropping (poison blocked)")
+            return super().aggregate_train(server_round, reply_by_index)
         #  Drop top p% farthest updates
         n = len(scores) # stores scored clients
 
