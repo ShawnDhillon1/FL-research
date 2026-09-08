@@ -200,3 +200,4 @@ checkpoints/
 # Environment variables / secrets
 .env
 .env.*chroma_storage_mnist/
+chroma_storage_mnist/
