@@ -77,11 +77,7 @@ def create_non_iid_partitions(dataset, num_clients=5, shards_per_client=2, seed=
     
 class MNISTClientDataset(Dataset):
 
-<<<<<<< HEAD
-        def __init__(self, dataset, indices,poisoned=False,attack="noise",poison_fraction=0.25,noise_strength=0.15,seed=42):
-=======
         def __init__(self, dataset, indices,poisoned=False,attack="noise",poison_fraction=0.25,noise_strength=0.50,seed=42):
->>>>>>> 5598177 (editing final runs for poisoned)
             self.dataset = dataset
             self.indices = np.asarray(indices)
 
