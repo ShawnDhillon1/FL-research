@@ -43,6 +43,7 @@ def train(msg: Message, context: Context):
         context.run_config["local-epochs"],
         msg.content["config"]["lr"],
         device,
+        verbose=(partition_id == 0),
     )
 
     # After local training the model now has updated weights

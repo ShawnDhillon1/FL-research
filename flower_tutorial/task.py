@@ -221,24 +221,38 @@ def load_data(
    
 
 
-def train(net, trainloader, epochs, lr, device):
+def train(net, trainloader, epochs, lr, device, verbose = False):
     net.to(device)  # move model to GPU if available
     # Create the cross-entropy loss function 
     criterion = torch.nn.CrossEntropyLoss().to(device)
     # Creates Adam optimizer
     optimizer = torch.optim.Adam(net.parameters(), lr=lr)
     net.train()
-    running_loss = 0.0
-    for _ in range(epochs):
+    total_loss = 0.0
+    epoch_losses = []
+    for epoch in range(epochs):
+        epoch_loss = 0.0
         for batch in trainloader: # loops through training batches
             images = batch["img"].to(device) # moves image tensors from batch to device
             labels = batch["label"].to(device) # same for label ^^
             optimizer.zero_grad() # clears old gradients
-            loss = criterion(net(images), labels) # runs forward pass and computes loss
+            outputs = net(images)
+            loss = criterion(outputs, labels) # runs forward pass and computes loss
             loss.backward() # computes gradients of loss (backpropagate)
             optimizer.step() # update model paramters
-            running_loss += loss.item() # add numeric loss value to running total
-    avg_trainloss = running_loss / len(trainloader) # computes average trainung loss
+            #running_loss += loss.item() # add numeric loss value to running total
+            epoch_loss += loss.item()
+            total_loss += loss.item()
+
+        avg_epoch_loss = epoch_loss / len(trainloader)
+        epoch_losses.append(avg_epoch_loss)
+        if verbose:
+            print(
+                f"Epoch {epoch + 1}/{epochs} "
+                f"| Train Loss: {avg_epoch_loss:.4f}"
+            )
+
+    avg_trainloss = total_loss / (len(trainloader) * epochs )# computes average trainung loss
     return avg_trainloss
 
 def test(net, testloader, device):
