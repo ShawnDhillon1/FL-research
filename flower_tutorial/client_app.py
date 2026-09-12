@@ -37,7 +37,7 @@ def train(msg: Message, context: Context):
     trainloader, _ = load_data(partition_id, num_partitions,attack_active=attack_active)
 
     # Call the training function
-    train_loss = train_fn(
+    train_loss, epoch_losses = train_fn(
         model,
         trainloader,
         context.run_config["local-epochs"],
@@ -54,6 +54,8 @@ def train(msg: Message, context: Context):
         "train_loss": train_loss, # stores clients train loss
         "num-examples": len(trainloader.dataset), # how many training examples client used
     }
+    for epoch_num, loss_value in enumerate(epoch_losses, start=1):
+        metrics[f"epoch_{epoch_num}_loss"] = float(loss_value)
     # converts mertrics dictionary into flower metricrecord
     metric_record = MetricRecord(metrics)
     # builds actual reply content

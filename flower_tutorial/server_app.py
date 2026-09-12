@@ -57,6 +57,7 @@ def main(grid: Grid, context: Context) -> None:
     
     print("DEBUG eval_history:", strategy.eval_history)
     print("DEBUG detection_history:", strategy.detection_history)
+    print("DEBUG train_loss_history:",strategy.train_loss_history)
     # check if have data
     if strategy.eval_history:
 
@@ -120,3 +121,80 @@ def main(grid: Grid, context: Context) -> None:
         print(f"Total poisoned detections: {total_hits}/{num_rounds} rounds")
     else:
         print("No eval_history found; skipping plots.")
+
+    #  TRAINING LOSS VS LOCAL EPOCH
+    if strategy.train_loss_history:
+
+        plt.figure(figsize=(8, 5))
+
+        client_ids = sorted(
+            set(
+                cid
+                for _, cid, _, _
+                in strategy.train_loss_history
+            )
+        )
+
+        for cid in client_ids:
+
+            client_records = [
+                (round_num, epoch_num, loss)
+                for round_num, client_id, epoch_num, loss
+                in strategy.train_loss_history
+                if client_id == cid
+            ]
+
+            epoch_numbers = sorted(
+                set(
+                    epoch_num
+                    for _, epoch_num, _
+                    in client_records
+                )  
+            )
+
+            avg_losses = []
+
+            for epoch_num in epoch_numbers:
+
+                losses = [
+                    loss
+                    for _, e, loss in client_records
+                    if e == epoch_num
+                ]
+
+                avg_losses.append(
+                    sum(losses) / len(losses)
+                )
+
+            plt.plot(
+                epoch_numbers,
+                avg_losses,
+                marker="o",
+                label=f"Client {cid}",
+            )
+
+        plt.xlabel("Local Epoch")
+        plt.ylabel("Average Training Loss")
+        plt.title(
+            "Training Loss Across Local Epochs"
+        )
+
+        plt.xticks(
+            range(
+                1,
+                context.run_config["local-epochs"] + 1
+            )
+        )
+
+        plt.grid(True)
+        plt.legend()
+        plt.tight_layout()
+
+        plt.savefig(
+            "train_loss.png",
+            dpi=300,
+        )
+
+        plt.close()
+
+        print("Saved train_loss.png")

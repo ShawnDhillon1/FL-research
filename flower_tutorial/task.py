@@ -221,17 +221,17 @@ def load_data(
    
 
 
-def train(net, trainloader, epochs, lr, device, verbose = False):
+def train(net, trainloader, epochs, lr, device, verbose = True):
     net.to(device)  # move model to GPU if available
     # Create the cross-entropy loss function 
     criterion = torch.nn.CrossEntropyLoss().to(device)
     # Creates Adam optimizer
     optimizer = torch.optim.Adam(net.parameters(), lr=lr)
     net.train()
-    total_loss = 0.0
+    #total_loss = 0.0
     epoch_losses = []
     for epoch in range(epochs):
-        epoch_loss = 0.0
+        running_loss = 0.0
         for batch in trainloader: # loops through training batches
             images = batch["img"].to(device) # moves image tensors from batch to device
             labels = batch["label"].to(device) # same for label ^^
@@ -240,11 +240,11 @@ def train(net, trainloader, epochs, lr, device, verbose = False):
             loss = criterion(outputs, labels) # runs forward pass and computes loss
             loss.backward() # computes gradients of loss (backpropagate)
             optimizer.step() # update model paramters
-            #running_loss += loss.item() # add numeric loss value to running total
-            epoch_loss += loss.item()
-            total_loss += loss.item()
+            running_loss += loss.item() # add numeric loss value to running total
+            #epoch_loss += loss.item()
+            #total_loss += loss.item()
 
-        avg_epoch_loss = epoch_loss / len(trainloader)
+        avg_epoch_loss = running_loss / len(trainloader)
         epoch_losses.append(avg_epoch_loss)
         if verbose:
             print(
@@ -252,8 +252,8 @@ def train(net, trainloader, epochs, lr, device, verbose = False):
                 f"| Train Loss: {avg_epoch_loss:.4f}"
             )
 
-    avg_trainloss = total_loss / (len(trainloader) * epochs )# computes average trainung loss
-    return avg_trainloss
+    avg_trainloss = sum(epoch_losses) / len(epoch_losses)# computes average trainung loss
+    return avg_trainloss, epoch_losses
 
 def test(net, testloader, device):
     net.to(device)

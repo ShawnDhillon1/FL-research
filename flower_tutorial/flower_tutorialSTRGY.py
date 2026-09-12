@@ -61,7 +61,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
 
         self.eval_history = []
         self.detection_history=[]
-
+        self.train_loss_history = []
     # Capture global weights BEFORE the round starts (needed for Δ_i)
     def configure_train(
     self,
@@ -128,6 +128,24 @@ class VdbQdrantFilteredFedAvg(FedAvg):
             # gets client id from metric, needed for tracking which client is which,blocking,reporting dropped clients
             cid = int(met["client_id"])
 
+            epoch_num = 1
+
+            while f"epoch_{epoch_num}_loss" in met:
+
+                epoch_loss = float(
+                    met[f"epoch_{epoch_num}_loss"]
+                )
+
+                self.train_loss_history.append(
+                    (
+                        server_round,
+                        cid,
+                        epoch_num,
+                        epoch_loss,
+                    )
+                )
+
+                epoch_num += 1
             # reads returned weights and converts them to pytorch state
             client_sd = msg.content["arrays"].to_torch_state_dict()
             # turns model tensors into numpy arrays
