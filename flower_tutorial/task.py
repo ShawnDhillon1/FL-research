@@ -151,7 +151,7 @@ def load_data(
         and attack_active
         )
 
-    assert num_partitions == 10, "Expect exactly 10 MNIST clients"
+    assert num_partitions == 5, "Expect exactly 5 MNIST clients"
     assert 0 <= partition_id < num_partitions
 
     mnist_transform = Compose([
@@ -180,14 +180,14 @@ def load_data(
         train_base,
         num_clients=num_partitions,
         shards_per_client=2,
-        seed=42
+        seed=100
     )
 
     test_partitions = create_non_iid_partitions(
         test_base,
         num_clients=num_partitions,
         shards_per_client=2,
-        seed=42
+        seed=100
     )
 
     # Give this Flower client its portion of MNIST
@@ -197,7 +197,7 @@ def load_data(
         poisoned=is_poisoned,
         attack="noise",
         poison_fraction=0.50,
-        seed=42
+        seed= 100
     )
 
     test_ds = MNISTClientDataset(
