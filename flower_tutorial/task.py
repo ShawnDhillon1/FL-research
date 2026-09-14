@@ -180,14 +180,14 @@ def load_data(
         train_base,
         num_clients=num_partitions,
         shards_per_client=2,
-        seed=100
+        seed=45
     )
 
     test_partitions = create_non_iid_partitions(
         test_base,
         num_clients=num_partitions,
         shards_per_client=2,
-        seed=100
+        seed=45
     )
 
     # Give this Flower client its portion of MNIST
@@ -197,7 +197,7 @@ def load_data(
         poisoned=is_poisoned,
         attack="noise",
         poison_fraction=0.50,
-        seed= 100
+        seed= 45
     )
 
     test_ds = MNISTClientDataset(
