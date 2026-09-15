@@ -77,14 +77,14 @@ def create_non_iid_partitions(dataset, num_clients=5, shards_per_client=2, seed=
     
 class MNISTClientDataset(Dataset):
 
-        def __init__(self, dataset, indices,poisoned=False,attack="noise",poison_fraction=0.50,noise_strength=0.25,seed=42):
+        def __init__(self, dataset, indices,poisoned=False,attack="label flip",poison_fraction=0.50,seed=42):
             self.dataset = dataset
             self.indices = np.asarray(indices)
 
             self.poisoned = poisoned
             self.attack = attack
             self.poison_fraction = poison_fraction
-            self.noise_strength = noise_strength
+            #self.noise_strength = noise_strength
             self.seed = seed
 
         def __len__(self):
@@ -108,10 +108,11 @@ class MNISTClientDataset(Dataset):
             # Decide whether this particular sample is poisoned
                 if rng.random() < self.poison_fraction:
 
-                    # RANDOM-PIXEL DATA POISONING
-                    # Same idea as previous CIFAR experiment
-                    if self.attack == "noise":
+                    if self.attack == "label flip":
+                        label = (int(label) + 1) % 10
 
+                        # part of data poison attack, missing couple more parts I think add those before you move on
+                        """
                         generator = torch.Generator()
                         generator.manual_seed(
                             self.seed + dataset_index
@@ -129,7 +130,8 @@ class MNISTClientDataset(Dataset):
                         image = (
                             (0.50 - self.noise_strength) * image
                             + self.noise_strength * noise
-                        ) 
+                        )
+                        """
 
 
             return {
@@ -195,7 +197,7 @@ def load_data(
         train_base,
         train_partitions[partition_id],
         poisoned=is_poisoned,
-        attack="noise",
+        attack="label flip",
         poison_fraction=0.50,
         seed= 45
     )
