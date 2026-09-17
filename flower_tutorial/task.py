@@ -77,7 +77,7 @@ def create_non_iid_partitions(dataset, num_clients=5, shards_per_client=2, seed=
     
 class MNISTClientDataset(Dataset):
 
-        def __init__(self, dataset, indices,poisoned=False,attack="label flip",poison_fraction=0.50,seed=25):
+        def __init__(self, dataset, indices,poisoned=False,attack="label flip",poison_fraction=0.50,seed=30):
             self.dataset = dataset
             self.indices = np.asarray(indices)
 
@@ -182,14 +182,14 @@ def load_data(
         train_base,
         num_clients=num_partitions,
         shards_per_client=2,
-        seed=25
+        seed=30
     )
 
     test_partitions = create_non_iid_partitions(
         test_base,
         num_clients=num_partitions,
         shards_per_client=2,
-        seed=25
+        seed=30
     )
 
     # Give this Flower client its portion of MNIST
@@ -199,7 +199,7 @@ def load_data(
         poisoned=is_poisoned,
         attack="label flip",
         poison_fraction=0.50,
-        seed= 25
+        seed= 30
     )
 
     test_ds = MNISTClientDataset(
