@@ -38,7 +38,7 @@ clientapp = "flower_tutorial.client_app:app"
 [tool.flwr.app.config]
 num-server-rounds =10 
 fraction-train = 1
-local-epochs =10
+local-epochs =15
 lr = 0.001
 
 
