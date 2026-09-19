@@ -77,7 +77,7 @@ def create_non_iid_partitions(dataset, num_clients=5, shards_per_client=2, seed=
     
 class MNISTClientDataset(Dataset):
 
-        def __init__(self, dataset, indices,poisoned=False,attack="label flip",poison_fraction=0.50,seed=35):
+        def __init__(self, dataset, indices,poisoned=False,attack="label flip",poison_fraction=0.50,seed=37):
             self.dataset = dataset
             self.indices = np.asarray(indices)
 
@@ -109,7 +109,7 @@ class MNISTClientDataset(Dataset):
                 if rng.random() < self.poison_fraction:
 
                     if self.attack == "label flip":
-                        label = (int(label) + 1) % 10
+                        label = (int(label) + 1) % 20
 
                         # part of data poison attack, missing couple more parts I think add those before you move on
                         """
@@ -182,14 +182,14 @@ def load_data(
         train_base,
         num_clients=num_partitions,
         shards_per_client=2,
-        seed=35
+        seed=37
     )
 
     test_partitions = create_non_iid_partitions(
         test_base,
         num_clients=num_partitions,
         shards_per_client=2,
-        seed=35
+        seed=37
     )
 
     # Give this Flower client its portion of MNIST
@@ -199,7 +199,7 @@ def load_data(
         poisoned=is_poisoned,
         attack="label flip",
         poison_fraction=0.50,
-        seed= 35
+        seed= 37
     )
 
     test_ds = MNISTClientDataset(
