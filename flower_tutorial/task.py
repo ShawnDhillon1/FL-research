@@ -198,7 +198,7 @@ def load_data(
         train_partitions[partition_id],
         poisoned=is_poisoned,
         attack="label flip",
-        poison_fraction=0.50,
+        poison_fraction=0.25,
         seed= 35
     )
 
