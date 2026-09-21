@@ -109,7 +109,7 @@ class MNISTClientDataset(Dataset):
                 if rng.random() < self.poison_fraction:
 
                     if self.attack == "label flip":
-                        label = (int(label) + 1) % 10
+                        label = (int(label) + 1) % 20
 
                         # part of data poison attack, missing couple more parts I think add those before you move on wit attack
                         """
@@ -153,7 +153,7 @@ def load_data(
         and attack_active
         )
 
-    assert num_partitions == 5, "Expect exactly 5 MNIST clients"
+    assert num_partitions == 10, "Expect exactly 5 MNIST clients"
     assert 0 <= partition_id < num_partitions
 
     mnist_transform = Compose([
