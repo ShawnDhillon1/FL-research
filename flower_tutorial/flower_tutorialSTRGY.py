@@ -24,7 +24,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
         qdrant_url: str = "http://localhost:6333",
         collection: str = "fl_updates",
         top_k: int = 10,
-        bootstrap_rounds: int = 5,
+        bootstrap_rounds: int = 10,
     ) -> None:
         # pass fraction train so base strategy knows how many clientes to sample each round
         super().__init__(fraction_train=fraction_train)
