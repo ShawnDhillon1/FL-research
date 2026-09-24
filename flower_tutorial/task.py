@@ -109,7 +109,7 @@ class MNISTClientDataset(Dataset):
                 if rng.random() < self.poison_fraction:
 
                     if self.attack == "label flip":
-                        label = (int(label) + 1) % 20
+                        label = (int(label) + 1) % 10
 
                         # part of data poison attack, missing couple more parts I think add those before you move on wit attack
                         """
@@ -198,7 +198,7 @@ def load_data(
         train_partitions[partition_id],
         poisoned=is_poisoned,
         attack="label flip",
-        poison_fraction=0.25,
+        poison_fraction=0.50,
         seed= 35
     )
 
@@ -220,8 +220,6 @@ def load_data(
     )
 
     return trainloader, testloader
-   
-
 
 def train(net, trainloader, epochs, lr, device, verbose = True):
     net.to(device)  # move model to GPU if available

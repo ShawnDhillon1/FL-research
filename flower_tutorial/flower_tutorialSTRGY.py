@@ -162,12 +162,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
             client_ids.append(cid)
             vectors.append(v)
             reply_by_index.append(msg)
-
-            # ROUNDS 1–10: PURE BASELINE (NO DROPPING)
-        #if server_round <= self.bootstrap_rounds:
-            #print(f"[Round {server_round}] Baseline phase: no dropping (poison blocked)")
-            #return super().aggregate_train(server_round, reply_by_index)
-
+            
         #returns client mebedding vectors into 2D matrix
         V = np.stack(vectors, axis=0).astype(np.float32)
         # Normalize embeddings (important for non-IID FL)
