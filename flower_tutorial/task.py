@@ -153,7 +153,7 @@ def load_data(
         and attack_active
         )
 
-    assert num_partitions == 10, "Expect exactly 5 MNIST clients"
+    assert num_partitions == 5, "Expect exactly 5 MNIST clients"
     assert 0 <= partition_id < num_partitions
 
     mnist_transform = Compose([

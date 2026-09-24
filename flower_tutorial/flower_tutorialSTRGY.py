@@ -24,7 +24,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
         qdrant_url: str = "http://localhost:6333",
         collection: str = "fl_updates",
         top_k: int = 10,
-        bootstrap_rounds: int = 10,
+        bootstrap_rounds: int = 5,
     ) -> None:
         # pass fraction train so base strategy knows how many clientes to sample each round
         super().__init__(fraction_train=fraction_train)
@@ -162,7 +162,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
             client_ids.append(cid)
             vectors.append(v)
             reply_by_index.append(msg)
-            
+
         #returns client mebedding vectors into 2D matrix
         V = np.stack(vectors, axis=0).astype(np.float32)
         # Normalize embeddings (important for non-IID FL)
