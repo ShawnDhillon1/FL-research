@@ -84,7 +84,6 @@ class MNISTClientDataset(Dataset):
             self.poisoned = poisoned
             self.attack = attack
             self.poison_fraction = poison_fraction
-            #self.noise_strength = noise_strength
             self.seed = seed
 
         def __len__(self):
@@ -128,8 +127,7 @@ class MNISTClientDataset(Dataset):
                         noise = (noise - 0.1307) / 0.3081
                         # Apply the same MNIST normalization
                         image = (
-                            (0.50 - self.noise_strength) * image
-                            + self.noise_strength * noise
+                            
                         )
                         """
 
