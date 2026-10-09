@@ -318,7 +318,8 @@ class VdbQdrantFilteredFedAvg(FedAvg):
         k_drop = max(0, min(k_drop, n - 1))  # never drop all, aggregation will fail
         #sorts clients indices by score high to lowest. then top k drop
         soft_drop_idx = np.argsort(scores)[::-1][:k_drop]
-
+        # for only SD
+        drop_idx = soft_drop_idx
         ############### HARD DECISION THRESHOLD ##############
         #mean_score = float(np.mean(scores))
         #std_score = float(np.std(scores))
@@ -334,7 +335,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
         #)
 
         ################ DISAGREEMENT SCORE ##############
-        
+        '''
         qdrant_threshold = float(np.mean(qdrant_scores) + np.std(qdrant_scores))
         faiss_threshold = float(np.mean(faiss_scores) + np.std(faiss_scores))
         chroma_threshold = float(np.mean(chroma_scores) + np.std(chroma_scores))
@@ -371,16 +372,18 @@ class VdbQdrantFilteredFedAvg(FedAvg):
                 status = "C"
 
             round_status[client_ids[i]] = status
-            '''
+            
+            
             # only for normal DS if used
-            if poison_votes >= 2:
-               decision = "Drop"
-               drop_idx.append(i)
-            elif disagreement_score > 0:
-                decision = "Monitor"
-            else:
-                decision = "Keep"
-            '''
+            #if poison_votes >= 2:
+               #decision = "Drop"
+               #drop_idx.append(i)
+            #elif disagreement_score > 0:
+                #decision = "Monitor"
+            #else:
+                #decision = "Keep"
+            
+            
             print(
                 f"Client {client_ids[i]} | "
                 f"soft_suspect={soft_suspect} | "
@@ -457,7 +460,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
             ],
             dtype=int
         )
-
+        '''
         # starts by keeping all clients
         keep_mask = np.ones(n, dtype=bool)
         # then marks dropped as flase
