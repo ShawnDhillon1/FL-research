@@ -62,6 +62,13 @@ class VdbQdrantFilteredFedAvg(FedAvg):
         self.eval_history = []
         self.detection_history=[]
         self.train_loss_history = []
+
+        # Temporal disagreement tracking
+        self.client_status_history = {}
+        self.temporal_scores = {}
+        self.confirmed_poison = set()
+        self.monitor_rounds = 5 
+
     # Capture global weights BEFORE the round starts (needed for Δ_i)
     def configure_train(
     self,
@@ -224,10 +231,6 @@ class VdbQdrantFilteredFedAvg(FedAvg):
             if self.chroma_collection.count() > 1:
                 chroma_results = self.chroma_collection.query(
                     query_embeddings=[V[i].tolist()],
-                    n_results=min(self.top_k + 1, self.chroma_collection.count()),
-                )
-                chroma_results = self.chroma_collection.query(
-                    query_embeddings=[V[i].tolist()],
                     n_results=min(
                         self.top_k,
                         self.chroma_collection.count()
@@ -314,7 +317,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
         k_drop = int(np.ceil(self.drop_fraction * n)) # computes how many clients to drop
         k_drop = max(0, min(k_drop, n - 1))  # never drop all, aggregation will fail
         #sorts clients indices by score high to lowest. then top k drop
-        drop_idx = np.argsort(scores)[::-1][:k_drop]
+        soft_drop_idx = np.argsort(scores)[::-1][:k_drop]
 
         ############### HARD DECISION THRESHOLD ##############
         #mean_score = float(np.mean(scores))
@@ -335,8 +338,9 @@ class VdbQdrantFilteredFedAvg(FedAvg):
         qdrant_threshold = float(np.mean(qdrant_scores) + np.std(qdrant_scores))
         faiss_threshold = float(np.mean(faiss_scores) + np.std(faiss_scores))
         chroma_threshold = float(np.mean(chroma_scores) + np.std(chroma_scores))
-        drop_idx = []
+        #drop_idx = []
         disagreement_scores = []
+        round_status = {}
 
         for i in range(len(client_ids)):
             qdrant_vote = 1 if qdrant_scores[i] > qdrant_threshold else 0
@@ -351,6 +355,24 @@ class VdbQdrantFilteredFedAvg(FedAvg):
             disagreement_score = min(poison_votes, benign_votes) / len(votes)
             disagreement_scores.append(disagreement_score)
 
+            # Did soft decision also consider this client suspicious?
+            soft_suspect = i in soft_drop_idx
+            # Combine soft decision + disagreement
+            if soft_suspect and poison_votes >= 2:
+                decision = "Poison"
+                status = "P"
+
+            elif soft_suspect or disagreement_score > 0:
+                decision = "Monitor"
+                status = "M"
+
+            else:
+                decision = "Keep"
+                status = "C"
+
+            round_status[client_ids[i]] = status
+            '''
+            # only for normal DS if used
             if poison_votes >= 2:
                decision = "Drop"
                drop_idx.append(i)
@@ -358,16 +380,83 @@ class VdbQdrantFilteredFedAvg(FedAvg):
                 decision = "Monitor"
             else:
                 decision = "Keep"
-
+            '''
             print(
                 f"Client {client_ids[i]} | "
+                f"soft_suspect={soft_suspect} | "
                 f"votes={votes} | "
                 f"poison_votes={poison_votes} | "
                 f"disagreement={disagreement_score:.4f} | "
                 f"decision={decision}"
             )
+         ################ TEMPORAL MONITORING ##############
+        monitor_start = self.bootstrap_rounds + 1
+        monitor_end = self.bootstrap_rounds + self.monitor_rounds
 
-        drop_idx = np.array(drop_idx, dtype=int)
+        if monitor_start <= server_round <= monitor_end:
+
+            for cid in client_ids:
+
+                if cid not in self.client_status_history:
+                    self.client_status_history[cid] = []
+
+                self.client_status_history[cid].append(
+                    round_status[cid]
+                )
+
+            print(
+                f"[Round {server_round}] "
+                f"Temporal monitoring: {self.client_status_history}"
+            )
+        # At the end of monitoring, make final temporal decision
+        if server_round == monitor_end:
+
+            status_weights = {
+                "P": 1.0,
+                "M": 0.5,
+                "C": 0.0,
+            }
+
+            for cid, history in self.client_status_history.items():
+
+                temporal_score = sum(
+                    status_weights[status]
+                    for status in history
+                ) / len(history)
+
+                poison_rounds = history.count("P")
+
+                self.temporal_scores[cid] = temporal_score
+
+                # Majority of 5 rounds must say poison
+                if poison_rounds >= 3 and temporal_score >= 0.60:
+                    self.confirmed_poison.add(cid)
+
+                print(
+                    f"[Temporal Decision] "
+                    f"Client {cid} | "
+                    f"history={history} | "
+                    f"poison_rounds={poison_rounds}/5 | "
+                    f"weight={temporal_score:.3f} | "
+                    f"confirmed={cid in self.confirmed_poison}"
+                )
+            print(
+                f"[Round {server_round}] "
+                f"Monitoring only - no clients dropped yet"
+            )
+
+            return super().aggregate_train(
+                server_round,
+                reply_by_index
+            )
+        drop_idx = np.array(
+            [
+                i 
+                for i, cid in enumerate(client_ids)
+                if cid in self.confirmed_poison
+            ],
+            dtype=int
+        )
 
         # starts by keeping all clients
         keep_mask = np.ones(n, dtype=bool)
