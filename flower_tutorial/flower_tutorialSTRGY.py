@@ -335,7 +335,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
         #)
 
         ################ DISAGREEMENT SCORE ##############
-        '''
+        
         qdrant_threshold = float(np.mean(qdrant_scores) + np.std(qdrant_scores))
         faiss_threshold = float(np.mean(faiss_scores) + np.std(faiss_scores))
         chroma_threshold = float(np.mean(chroma_scores) + np.std(chroma_scores))
@@ -460,7 +460,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
             ],
             dtype=int
         )
-        '''
+        
         # starts by keeping all clients
         keep_mask = np.ones(n, dtype=bool)
         # then marks dropped as flase
