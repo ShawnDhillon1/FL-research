@@ -312,30 +312,31 @@ class VdbQdrantFilteredFedAvg(FedAvg):
         #  Drop top p% farthest updates
         n = len(scores) # stores scored clients
 
-        ################ SOFT DECISON ###############
-
+        ################ SOFT DECISON ##############
+        '''
         k_drop = int(np.ceil(self.drop_fraction * n)) # computes how many clients to drop
         k_drop = max(0, min(k_drop, n - 1))  # never drop all, aggregation will fail
         #sorts clients indices by score high to lowest. then top k drop
         soft_drop_idx = np.argsort(scores)[::-1][:k_drop]
         # for only SD
         drop_idx = soft_drop_idx
+        '''
         ############### HARD DECISION THRESHOLD ##############
-        #mean_score = float(np.mean(scores))
-        #std_score = float(np.std(scores))
+        mean_score = float(np.mean(scores))
+        std_score = float(np.std(scores))
 
-        #threshold = mean_score + 1 * std_score 
+        threshold = mean_score + 1 * std_score 
 
-        #drop_idx = np.where(scores > threshold)[0] 
-        #print(
-            #f"[Round {server_round}] "
-            #f"mean={mean_score:.4f} "
-            #f"std={std_score:.4f} "
-            #f"threshold={threshold:.4f}"
-        #)
+        drop_idx = np.where(scores > threshold)[0] 
+        print(
+            f"[Round {server_round}] "
+            f"mean={mean_score:.4f} "
+            f"std={std_score:.4f} "
+            f"threshold={threshold:.4f}"
+        )
 
         ################ DISAGREEMENT SCORE ##############
-        
+        """
         qdrant_threshold = float(np.mean(qdrant_scores) + np.std(qdrant_scores))
         faiss_threshold = float(np.mean(faiss_scores) + np.std(faiss_scores))
         chroma_threshold = float(np.mean(chroma_scores) + np.std(chroma_scores))
@@ -460,7 +461,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
             ],
             dtype=int
         )
-        
+        """
         # starts by keeping all clients
         keep_mask = np.ones(n, dtype=bool)
         # then marks dropped as flase
