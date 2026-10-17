@@ -313,30 +313,30 @@ class VdbQdrantFilteredFedAvg(FedAvg):
         n = len(scores) # stores scored clients
 
         ################ SOFT DECISON ##############
-        '''
+        
         k_drop = int(np.ceil(self.drop_fraction * n)) # computes how many clients to drop
         k_drop = max(0, min(k_drop, n - 1))  # never drop all, aggregation will fail
         #sorts clients indices by score high to lowest. then top k drop
         soft_drop_idx = np.argsort(scores)[::-1][:k_drop]
         # for only SD
         drop_idx = soft_drop_idx
-        '''
+        
         ############### HARD DECISION THRESHOLD ##############
-        mean_score = float(np.mean(scores))
-        std_score = float(np.std(scores))
+        #mean_score = float(np.mean(scores))
+        #std_score = float(np.std(scores))
 
-        threshold = mean_score + 1 * std_score 
+        #threshold = mean_score + 1 * std_score 
 
-        drop_idx = np.where(scores > threshold)[0] 
-        print(
-            f"[Round {server_round}] "
-            f"mean={mean_score:.4f} "
-            f"std={std_score:.4f} "
-            f"threshold={threshold:.4f}"
-        )
+        #drop_idx = np.where(scores > threshold)[0] 
+        #print(
+            #f"[Round {server_round}] "
+            #f"mean={mean_score:.4f} "
+            #f"std={std_score:.4f} "
+            #f"threshold={threshold:.4f}"
+        #)
 
         ################ DISAGREEMENT SCORE ##############
-        """
+        
         qdrant_threshold = float(np.mean(qdrant_scores) + np.std(qdrant_scores))
         faiss_threshold = float(np.mean(faiss_scores) + np.std(faiss_scores))
         chroma_threshold = float(np.mean(chroma_scores) + np.std(chroma_scores))
@@ -394,6 +394,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
                 f"decision={decision}"
             )
          ################ TEMPORAL MONITORING ##############
+         
         monitor_start = self.bootstrap_rounds + 1
         monitor_end = self.bootstrap_rounds + self.monitor_rounds
 
@@ -412,6 +413,9 @@ class VdbQdrantFilteredFedAvg(FedAvg):
                 f"[Round {server_round}] "
                 f"Temporal monitoring: {self.client_status_history}"
             )
+            if server_round < monitor_end:
+                print(f"[Round {server_round}] Monitoring only - no clients dropped")
+                return super().aggregate_train(server_round, reply_by_index)
         # At the end of monitoring, make final temporal decision
         if server_round == monitor_end:
 
@@ -449,6 +453,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
                 f"Monitoring only - no clients dropped yet"
             )
 
+
             return super().aggregate_train(
                 server_round,
                 reply_by_index
@@ -457,11 +462,11 @@ class VdbQdrantFilteredFedAvg(FedAvg):
             [
                 i 
                 for i, cid in enumerate(client_ids)
-                if cid in self.confirmed_poison
+                if round_status[cid] == "P"
             ],
             dtype=int
         )
-        """
+        
         # starts by keeping all clients
         keep_mask = np.ones(n, dtype=bool)
         # then marks dropped as flase
