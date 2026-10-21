@@ -53,9 +53,19 @@ def train(msg: Message, context: Context):
         "client_id": partition_id, # stores which client produced this update
         "train_loss": train_loss, # stores clients train loss
         "num-examples": len(trainloader.dataset), # how many training examples client used
+        "epochs_completed": len(epoch_losses),
     }
-    for epoch_num, loss_value in enumerate(epoch_losses, start=1):
-        metrics[f"epoch_{epoch_num}_loss"] = float(loss_value)
+    max_epochs = int(context.run_config["local-epochs"])
+
+    for epoch_num in range(1, max_epochs + 1):
+        if epoch_num <= len(epoch_losses):
+            metrics[f"epoch_{epoch_num}_loss"] = float(
+                epoch_losses[epoch_num - 1]
+            )
+        else:
+            metrics[f"epoch_{epoch_num}_loss"] = float(
+                epoch_losses[-1]
+            )
     # converts mertrics dictionary into flower metricrecord
     metric_record = MetricRecord(metrics)
     # builds actual reply content

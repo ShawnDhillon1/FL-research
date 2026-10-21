@@ -39,7 +39,7 @@ clientapp = "flower_tutorial.client_app:app"
 num-server-rounds =50
 fraction-train = 1
 local-epochs = 15
-lr = 0.02
+lr = 0.001
 
 
 

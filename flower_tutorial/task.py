@@ -219,7 +219,7 @@ def load_data(
 
     return trainloader, testloader
 
-def train(net, trainloader, epochs, lr, device, verbose = True):
+def train(net, trainloader, epochs, lr, device, verbose = True, loss_threshold=0.0005, min_epochs=5):
     net.to(device)  # move model to GPU if available
     # Create the cross-entropy loss function 
     criterion = torch.nn.CrossEntropyLoss().to(device)
@@ -249,6 +249,12 @@ def train(net, trainloader, epochs, lr, device, verbose = True):
                 f"Epoch {epoch + 1}/{epochs} "
                 f"| Train Loss: {avg_epoch_loss:.4f}"
             )
+        if (epoch + 1) >= min_epochs and avg_epoch_loss <= loss_threshold:
+            print(
+                f"Early stopping at epoch {epoch + 1} "
+                f"| loss={avg_epoch_loss:.6f}"
+            )
+            break
 
     avg_trainloss = sum(epoch_losses) / len(epoch_losses)# computes average trainung loss
     return avg_trainloss, epoch_losses
