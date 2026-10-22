@@ -67,7 +67,20 @@ class VdbQdrantFilteredFedAvg(FedAvg):
         self.client_status_history = {}
         self.temporal_scores = {}
         self.confirmed_poison = set()
-        self.monitor_rounds = 5 
+
+        # Initial monitoring period: rounds 6-10
+        self.monitor_rounds = 5
+
+        # First decision: round 11
+        self.first_decision_round = (
+            self.bootstrap_rounds + self.monitor_rounds + 1
+        )
+
+        # Second monitoring period starts at round 12
+        self.second_monitor_start = self.first_decision_round + 1
+
+        # Minimum number of monitored rounds before a decision
+        self.min_monitor_rounds = 5
 
     # Capture global weights BEFORE the round starts (needed for Δ_i)
     def configure_train(
@@ -389,30 +402,55 @@ class VdbQdrantFilteredFedAvg(FedAvg):
                 f"decision={decision}"
             )
          ################ TEMPORAL MONITORING ##############
-         
+
         monitor_start = self.bootstrap_rounds + 1
         monitor_end = self.bootstrap_rounds + self.monitor_rounds
 
+        # PHASE 1: Initial monitoring (Rounds 6-10)
         if monitor_start <= server_round <= monitor_end:
 
             for cid in client_ids:
-
-                if cid not in self.client_status_history:
-                    self.client_status_history[cid] = []
-
-                self.client_status_history[cid].append(
+                self.client_status_history.setdefault(cid, []).append(
                     round_status[cid]
                 )
 
             print(
                 f"[Round {server_round}] "
-                f"Temporal monitoring: {self.client_status_history}"
+                f"Initial temporal monitoring: {self.client_status_history}"
             )
-            if server_round < monitor_end:
-                print(f"[Round {server_round}] Monitoring only - no clients dropped")
-                return super().aggregate_train(server_round, reply_by_index)
-        # At the end of monitoring, make final temporal decision
-        if server_round == monitor_end:
+
+            print(
+                f"[Round {server_round}] Monitoring only - no dropping"
+            )
+
+            return super().aggregate_train(
+                server_round, reply_by_index
+            )
+
+        # PHASE 2: Start a new expanding window at Round 12
+        if server_round == self.second_monitor_start:
+
+            self.client_status_history = {}
+            self.temporal_scores = {}
+            self.confirmed_poison = set()
+
+            print(
+                f"[Round {server_round}] "
+                "Starting new expanding monitoring window"
+            )
+
+        # Decide using only PREVIOUS rounds
+        decision_round = (
+            server_round == self.first_decision_round
+            or server_round >= (
+                self.second_monitor_start + self.min_monitor_rounds
+            )
+        )
+
+        # Recalculate confirmed clients for this decision only
+        self.confirmed_poison = set()
+
+        if decision_round:
 
             status_weights = {
                 "P": 1.0,
@@ -420,7 +458,21 @@ class VdbQdrantFilteredFedAvg(FedAvg):
                 "C": 0.0,
             }
 
-            for cid, history in self.client_status_history.items():
+            print(
+                f"[Round {server_round}] Temporal decision "
+                "using previous monitoring history"
+            )
+
+            for cid in client_ids:
+
+                history = self.client_status_history.get(cid, [])
+
+                if len(history) < self.min_monitor_rounds:
+                    print(
+                        f"Client {cid} | "
+                        "Not enough monitoring history"
+                    )
+                    continue
 
                 temporal_score = sum(
                     status_weights[status]
@@ -428,36 +480,59 @@ class VdbQdrantFilteredFedAvg(FedAvg):
                 ) / len(history)
 
                 poison_rounds = history.count("P")
+                total_rounds = len(history)
 
                 self.temporal_scores[cid] = temporal_score
 
-                # Majority of 5 rounds must say poison
-                if poison_rounds >= 3 and temporal_score >= 0.60:
+                # Majority poison votes + weighted temporal threshold
+                if (
+                    poison_rounds > total_rounds / 2
+                    and temporal_score >= 0.60
+                ):
                     self.confirmed_poison.add(cid)
 
                 print(
                     f"[Temporal Decision] "
                     f"Client {cid} | "
                     f"history={history} | "
-                    f"poison_rounds={poison_rounds}/5 | "
+                    f"poison_rounds={poison_rounds}/{total_rounds} | "
                     f"weight={temporal_score:.3f} | "
                     f"confirmed={cid in self.confirmed_poison}"
                 )
+
+        # PHASE 3: Keep expanding the window from Round 12 onward
+        if server_round >= self.second_monitor_start:
+
+            # Record this round AFTER making its decision.
+            # Round 17 uses 12-16, Round 18 uses 12-17, etc.
+            for cid in client_ids:
+                self.client_status_history.setdefault(cid, []).append(
+                    round_status[cid]
+                )
+
             print(
                 f"[Round {server_round}] "
-                f"Monitoring only - no clients dropped yet"
+                f"Expanding temporal history: "
+                f"{self.client_status_history}"
             )
 
+            # Rounds 12-16 are monitoring only
+            if not decision_round:
 
-            return super().aggregate_train(
-                server_round,
-                reply_by_index
-            )
+                print(
+                    f"[Round {server_round}] "
+                    "Monitoring only - no clients dropped"
+                )
+
+                return super().aggregate_train(
+                    server_round, reply_by_index
+                )
+
         drop_idx = np.array(
             [
                 i 
                 for i, cid in enumerate(client_ids)
-                if round_status[cid] == "P"
+                if cid in self.confirmed_poison
             ],
             dtype=int
         )
