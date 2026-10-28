@@ -237,6 +237,11 @@ def train(net, trainloader, epochs, lr, device, verbose = True, loss_threshold=0
             outputs = net(images)
             loss = criterion(outputs, labels) # runs forward pass and computes loss
             loss.backward() # computes gradients of loss (backpropagate)
+            # Prevent unusually large gradients
+            torch.nn.utils.clip_grad_norm_(
+                net.parameters(),
+                max_norm=1.0
+            )
             optimizer.step() # update model paramters
             running_loss += loss.item() # add numeric loss value to running total
             #epoch_loss += loss.item()

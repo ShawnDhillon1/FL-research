@@ -231,7 +231,9 @@ class VdbQdrantFilteredFedAvg(FedAvg):
 
                 distances, indices = self.faiss_index.search(query_vec, k)
 
-                faiss_score = float(np.mean(distances[0]))
+                faiss_score = float(
+                    np.mean(np.sqrt(np.maximum(distances[0], 0.0)))
+                )
             else:
                 faiss_score = 0.0
             # CHROMA 
@@ -246,7 +248,14 @@ class VdbQdrantFilteredFedAvg(FedAvg):
                 )
 
                 chroma_distances = chroma_results["distances"][0]
-                chroma_score = float(np.mean(chroma_distances))
+                chroma_score = float(
+                    np.mean(
+                        np.sqrt(
+                            np.maximum(chroma_distances, 0.0)
+                    )
+                )
+            )
+                
             else:
                 chroma_score = 0.0          
 
@@ -367,11 +376,23 @@ class VdbQdrantFilteredFedAvg(FedAvg):
 
             # Did soft decision also consider this client suspicious?
             soft_suspect = i in soft_drop_idx
-            # Combine soft decision + disagreement
-            if soft_suspect and poison_votes >= 2:
+
+            # Strong agreement among all three databases
+            if poison_votes == 3:
                 decision = "Poison"
                 status = "P"
 
+            # Two databases agree AND soft decision flags client
+            elif poison_votes >= 2 and soft_suspect:
+                decision = "Poison"
+                status = "P"
+
+            # Two databases agree, even if not top-ranked
+            elif poison_votes >= 2:
+                decision = "Poison"
+                status = "P"
+
+            # Suspicious but insufficient evidence
             elif soft_suspect or disagreement_score > 0:
                 decision = "Monitor"
                 status = "M"
