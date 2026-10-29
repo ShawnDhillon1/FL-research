@@ -296,17 +296,17 @@ class VdbQdrantFilteredFedAvg(FedAvg):
             faiss_scores.append(faiss_score)
             chroma_scores.append(chroma_score)                
 
-            combined_score = (qdrant_score + faiss_score + chroma_score ) / 3 
-            scores[i] = combined_score
-            print(
-                    f"Client {client_ids[i]} | "
-                    f"Qdrant={qdrant_score:.4f} | "
-                    f"FAISS={faiss_score:.4f} | "
-                    f"CHROMA={chroma_score:.4f}|"
-                    f"Combined={combined_score:.4f}"
-                )
-            scores[i] = combined_score
-
+            #combined_score = (qdrant_score + faiss_score + chroma_score ) / 3 
+            #scores[i] = combined_score
+            #print(
+                    #f"Client {client_ids[i]} | "
+                    #f"Qdrant={qdrant_score:.4f} | "
+                    #f"FAISS={faiss_score:.4f} | "
+                    #f"CHROMA={chroma_score:.4f}|"
+                    #f"Combined={combined_score:.4f}"
+                #)
+            #scores[i] = combined_score
+        
         self.faiss_index.add(V.astype(np.float32))
 
         self.chroma_collection.add(
@@ -326,6 +326,50 @@ class VdbQdrantFilteredFedAvg(FedAvg):
         if server_round <= self.bootstrap_rounds:
             print(f"[Round {server_round}] Baseline phase: no dropping (poison blocked)")
             return super().aggregate_train(server_round, reply_by_index)
+        # Normalize scores only after bootstrap
+        def normalized_ranks(values):
+            values = np.asarray(values, dtype=np.float64)
+            size = len(values)
+
+            if size <= 1:
+                return np.zeros(size, dtype=np.float64)
+
+            lower = np.sum(
+                values[:, None] > values[None, :],
+                axis=1
+            )
+
+            equal = np.sum(
+                values[:, None] == values[None, :],
+                axis=1
+            )
+
+            return (
+                lower + (equal - 1) / 2.0
+            ) / (size - 1)
+
+
+        q_rank = normalized_ranks(qdrant_scores)
+        f_rank = normalized_ranks(faiss_scores)
+        c_rank = normalized_ranks(chroma_scores)
+
+        # Treat Qdrant and FAISS as one correlated group
+        distance_rank = (q_rank + f_rank) / 2.0
+
+        # Combine the distance group with Chroma
+        scores = (
+            0.5 * distance_rank
+            + 0.5 * c_rank
+        ).astype(np.float32)
+
+        for i, cid in enumerate(client_ids):
+            print(
+                f"Client {cid} | "
+                f"Qdrant={qdrant_scores[i]:.4f} | "
+                f"FAISS={faiss_scores[i]:.4f} | "
+                f"Chroma={chroma_scores[i]:.4f} | "
+                f"CombinedRank={scores[i]:.3f}"
+            )
         #  Drop top p% farthest updates
         n = len(scores) # stores scored clients
 
@@ -362,38 +406,54 @@ class VdbQdrantFilteredFedAvg(FedAvg):
         round_status = {}
 
         for i in range(len(client_ids)):
-            qdrant_vote = 1 if qdrant_scores[i] > qdrant_threshold else 0
-            faiss_vote = 1 if faiss_scores[i] > faiss_threshold else 0
-            chroma_vote = 1 if chroma_scores[i] > chroma_threshold else 0
 
-            votes = [qdrant_vote, faiss_vote, chroma_vote]
+            qdrant_vote = int(
+                qdrant_scores[i] > qdrant_threshold
+            )
+
+            faiss_vote = int(
+                faiss_scores[i] > faiss_threshold
+            )
+
+            chroma_vote = int(
+                chroma_scores[i] > chroma_threshold
+            )
+
+            votes = [
+                qdrant_vote,
+                faiss_vote,
+                chroma_vote
+            ]
 
             poison_votes = sum(votes)
-            benign_votes = len(votes) - poison_votes
 
-            disagreement_score = min(poison_votes, benign_votes) / len(votes)
+            disagreement_score = (
+                min(poison_votes, 3 - poison_votes) / 3.0
+            )
+
             disagreement_scores.append(disagreement_score)
 
-            # Did soft decision also consider this client suspicious?
+            # Original soft-decision selection
             soft_suspect = i in soft_drop_idx
 
-            # Strong agreement among all three databases
-            if poison_votes == 3:
+            # Qdrant and FAISS are correlated L2-based signals
+            distance_vote = int(
+                qdrant_vote and faiss_vote
+            )
+
+            # Combine Euclidean evidence with Chroma
+            independent_votes = distance_vote + chroma_vote
+
+            # Strong evidence, or agreement with soft decision
+            if (
+                independent_votes == 2
+                or (soft_suspect and independent_votes >= 1)
+            ):
                 decision = "Poison"
                 status = "P"
 
-            # Two databases agree AND soft decision flags client
-            elif poison_votes >= 2 and soft_suspect:
-                decision = "Poison"
-                status = "P"
-
-            # Two databases agree, even if not top-ranked
-            elif poison_votes >= 2:
-                decision = "Poison"
-                status = "P"
-
-            # Suspicious but insufficient evidence
-            elif soft_suspect or disagreement_score > 0:
+            # Some evidence but not enough for Poison
+            elif soft_suspect or any(votes):
                 decision = "Monitor"
                 status = "M"
 
@@ -402,8 +462,16 @@ class VdbQdrantFilteredFedAvg(FedAvg):
                 status = "C"
 
             round_status[client_ids[i]] = status
-            
-            
+
+            print(
+                f"Client {client_ids[i]} | "
+                f"soft_suspect={soft_suspect} | "
+                f"votes={votes} | "
+                f"poison_votes={poison_votes} | "
+                f"independent_votes={independent_votes} | "
+                f"disagreement={disagreement_score:.4f} | "
+                f"decision={decision}"
+            )
             # only for normal DS if used
             #if poison_votes >= 2:
                #decision = "Drop"
@@ -413,15 +481,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
             #else:
                 #decision = "Keep"
             
-            
-            print(
-                f"Client {client_ids[i]} | "
-                f"soft_suspect={soft_suspect} | "
-                f"votes={votes} | "
-                f"poison_votes={poison_votes} | "
-                f"disagreement={disagreement_score:.4f} | "
-                f"decision={decision}"
-            )
+    
          ################ TEMPORAL MONITORING ##############
 
         monitor_start = self.bootstrap_rounds + 1
@@ -486,7 +546,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
 
             for cid in client_ids:
 
-                history = self.client_status_history.get(cid, [])
+                history = self.client_status_history.get(cid, [])[-7:]
 
                 if len(history) < self.min_monitor_rounds:
                     print(
@@ -507,7 +567,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
 
                 # Majority poison votes + weighted temporal threshold
                 if (
-                    poison_rounds > total_rounds / 2
+                    poison_rounds >= 3
                     and temporal_score >= 0.60
                 ):
                     self.confirmed_poison.add(cid)
