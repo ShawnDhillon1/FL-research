@@ -378,7 +378,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
         k_drop = int(np.ceil(self.drop_fraction * n)) # computes how many clients to drop
         k_drop = max(0, min(k_drop, n - 1))  # never drop all, aggregation will fail
         #sorts clients indices by score high to lowest. then top k drop
-        soft_drop_idx = np.argsort(scores)[::-1][:k_drop]
+        soft_drop_idx = np.argsort(distance_rank)[::-1][:k_drop]
         # for only SD
         drop_idx = soft_drop_idx
         
@@ -546,7 +546,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
 
             for cid in client_ids:
 
-                history = self.client_status_history.get(cid, [])[-7:]
+                history = self.client_status_history.get(cid, [])[-5:]
 
                 if len(history) < self.min_monitor_rounds:
                     print(
