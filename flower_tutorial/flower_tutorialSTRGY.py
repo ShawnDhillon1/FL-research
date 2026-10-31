@@ -567,8 +567,8 @@ class VdbQdrantFilteredFedAvg(FedAvg):
 
                 # Majority poison votes + weighted temporal threshold
                 if (
-                    poison_rounds >= 3
-                    and temporal_score >= 0.60
+                    poison_rounds >= 2
+                    and temporal_score >= 0.50
                 ):
                     self.confirmed_poison.add(cid)
 
