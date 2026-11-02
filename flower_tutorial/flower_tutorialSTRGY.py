@@ -69,9 +69,9 @@ class VdbQdrantFilteredFedAvg(FedAvg):
         self.confirmed_poison = set()
 
         # Initial monitoring period: rounds 6-10
-        self.monitor_rounds = 5
+        self.monitor_rounds = 10
 
-        # First decision: round 11
+        # First decision: round 11 (if 5)
         self.first_decision_round = (
             self.bootstrap_rounds + self.monitor_rounds + 1
         )
@@ -80,7 +80,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
         self.second_monitor_start = self.first_decision_round + 1
 
         # Minimum number of monitored rounds before a decision
-        self.min_monitor_rounds = 5
+        self.min_monitor_rounds = 10
 
     # Capture global weights BEFORE the round starts (needed for Δ_i)
     def configure_train(
@@ -546,7 +546,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
 
             for cid in client_ids:
 
-                history = self.client_status_history.get(cid, [])[-5:]
+                history = self.client_status_history.get(cid, [])[-self.monitor_rounds:]
 
                 if len(history) < self.min_monitor_rounds:
                     print(
@@ -568,7 +568,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
                 # Majority poison votes + weighted temporal threshold
                 if (
                     poison_rounds >= 2
-                    and temporal_score >= 0.50
+                    and temporal_score >= 0.40
                 ):
                     self.confirmed_poison.add(cid)
 
