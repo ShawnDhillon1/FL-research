@@ -373,27 +373,27 @@ class VdbQdrantFilteredFedAvg(FedAvg):
         n = len(scores) # stores scored clients
 
         ################ SOFT DECISON ##############
-        '''
+        
         k_drop = int(np.ceil(self.drop_fraction * n)) # computes how many clients to drop
         k_drop = max(0, min(k_drop, n - 1))  # never drop all, aggregation will fail
         #sorts clients indices by score high to lowest. then top k drop
         soft_drop_idx = np.argsort(distance_rank)[::-1][:k_drop]
         # for only SD
         drop_idx = soft_drop_idx
-        '''
+        
         ############### HARD DECISION THRESHOLD ##############
-        mean_score = float(np.mean(scores))
-        std_score = float(np.std(scores))
+        #mean_score = float(np.mean(scores))
+        #std_score = float(np.std(scores))
 
-        threshold = mean_score + 1 * std_score 
+        #threshold = mean_score + 1 * std_score 
 
-        drop_idx = np.where(scores > threshold)[0] 
-        print(
-            f"[Round {server_round}] "
-            f"mean={mean_score:.4f} "
-            f"std={std_score:.4f} "
-            f"threshold={threshold:.4f}"
-        )
+        #drop_idx = np.where(scores > threshold)[0] 
+        #print(
+            #f"[Round {server_round}] "
+            #f"mean={mean_score:.4f} "
+            #f"std={std_score:.4f} "
+            #f"threshold={threshold:.4f}"
+        #)
 
         ################ DISAGREEMENT SCORE ##############
         '''
