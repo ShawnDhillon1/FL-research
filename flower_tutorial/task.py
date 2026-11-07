@@ -42,7 +42,7 @@ mnist_transform = Compose([
     ])
 
 
-def create_non_iid_partitions(dataset, num_clients=5, shards_per_client=2, seed=42):
+def create_non_iid_partitions(dataset, num_clients=5, shards_per_client=4, seed=25):
         labels = np.asarray(dataset.targets)
 
     # Sort sample indices according to their labels
@@ -136,8 +136,6 @@ class MNISTClientDataset(Dataset):
             "img": image,
             "label": int(label)
             }
-        
-
 
 def load_data(
         partition_id: int, 
@@ -179,14 +177,14 @@ def load_data(
     train_partitions = create_non_iid_partitions(
         train_base,
         num_clients=num_partitions,
-        shards_per_client=2,
+        shards_per_client=4,
         seed=25
     )
 
     test_partitions = create_non_iid_partitions(
         test_base,
         num_clients=num_partitions,
-        shards_per_client=2,
+        shards_per_client=4,
         seed=25
     )
 
