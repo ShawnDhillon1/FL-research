@@ -24,7 +24,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
         qdrant_url: str = "http://localhost:6333",
         collection: str = "fl_updates",
         top_k: int = 10,
-        bootstrap_rounds: int = 5,
+        bootstrap_rounds: int = 15,
     ) -> None:
         # pass fraction train so base strategy knows how many clientes to sample each round
         super().__init__(fraction_train=fraction_train)
@@ -69,7 +69,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
         self.confirmed_poison = set()
 
         # Initial monitoring period: rounds 6-10
-        self.monitor_rounds = 15
+        self.monitor_rounds = 10
 
         # First decision: round 11 (if 5)
         self.first_decision_round = (
@@ -80,7 +80,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
         self.second_monitor_start = self.first_decision_round + 1
 
         # Minimum number of monitored rounds before a decision
-        self.min_monitor_rounds = 15
+        self.min_monitor_rounds = 10
 
     # Capture global weights BEFORE the round starts (needed for Δ_i)
     def configure_train(
@@ -377,7 +377,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
         k_drop = int(np.ceil(self.drop_fraction * n)) # computes how many clients to drop
         k_drop = max(0, min(k_drop, n - 1))  # never drop all, aggregation will fail
         #sorts clients indices by score high to lowest. then top k drop
-        soft_drop_idx = np.argsort(distance_rank)[::-1][:k_drop]
+        soft_drop_idx = np.argsort(scores, kind="stable")[::-1][:k_drop]
         # for only SD
         drop_idx = soft_drop_idx
         
@@ -396,7 +396,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
         #)
 
         ################ DISAGREEMENT SCORE ##############
-        
+        '''
         qdrant_threshold = float(np.mean(qdrant_scores) + np.std(qdrant_scores))
         faiss_threshold = float(np.mean(faiss_scores) + np.std(faiss_scores))
         chroma_threshold = float(np.mean(chroma_scores) + np.std(chroma_scores))
@@ -480,9 +480,9 @@ class VdbQdrantFilteredFedAvg(FedAvg):
             #else:
                 #decision = "Keep"
             
-        
+        '''
          ################ TEMPORAL MONITORING ##############
-        
+        '''
         monitor_start = self.bootstrap_rounds + 1
         monitor_end = self.bootstrap_rounds + self.monitor_rounds
 
@@ -567,7 +567,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
                 # Majority poison votes + weighted temporal threshold
                 if (
                     poison_rounds >= 2
-                    and temporal_score >= 0.50
+                    and temporal_score >= 0.40
                 ):
                     self.confirmed_poison.add(cid)
 
@@ -616,7 +616,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
             ],
             dtype=int
         )
-        
+        '''
         # starts by keeping all clients
         keep_mask = np.ones(n, dtype=bool)
         # then marks dropped as flase
