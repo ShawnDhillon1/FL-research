@@ -41,7 +41,7 @@ def main(grid: Grid, context: Context) -> None:
     qdrant_url="http://localhost:6333",
     collection="fl_updates_mnist_noniid_fresh1",
     top_k=10,# when comparing updates check 10 most similiar vectors
-    bootstrap_rounds= 15, # first five rounds as baseline phase
+    bootstrap_rounds= 5, # first five rounds as baseline phase
 )
     result = strategy.start(
         grid=grid,
