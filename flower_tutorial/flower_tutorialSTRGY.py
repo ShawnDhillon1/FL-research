@@ -24,7 +24,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
         qdrant_url: str = "http://localhost:6333",
         collection: str = "fl_updates",
         top_k: int = 10,
-        bootstrap_rounds: int = 15,
+        bootstrap_rounds: int = 5,
     ) -> None:
         # pass fraction train so base strategy knows how many clientes to sample each round
         super().__init__(fraction_train=fraction_train)
@@ -398,7 +398,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
         #)
 
         ################ DISAGREEMENT SCORE ##############
-        '''
+        
         qdrant_threshold = float(np.mean(qdrant_scores) + np.std(qdrant_scores))
         faiss_threshold = float(np.mean(faiss_scores) + np.std(faiss_scores))
         chroma_threshold = float(np.mean(chroma_scores) + np.std(chroma_scores))
@@ -482,9 +482,8 @@ class VdbQdrantFilteredFedAvg(FedAvg):
             #else:
                 #decision = "Keep"
             
-        '''
          ################ TEMPORAL MONITORING ##############
-        '''
+        
         monitor_start = self.bootstrap_rounds + 1
         monitor_end = self.bootstrap_rounds + self.monitor_rounds
 
@@ -618,7 +617,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
             ],
             dtype=int
         )
-        '''
+        
         # starts by keeping all clients
         keep_mask = np.ones(n, dtype=bool)
         # then marks dropped as flase
