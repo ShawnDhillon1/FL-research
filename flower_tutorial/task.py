@@ -179,14 +179,14 @@ def load_data(
     train_base = datasets.FashionMNIST(
         root=DATA_DIR,
         train=True,
-        download=True,
+        download=False,
         transform=fashion_transform
     )
 
     test_base = datasets.FashionMNIST(
         root=DATA_DIR,
         train=False,
-        download=True,
+        download=False,
         transform=fashion_transform
     )
 
