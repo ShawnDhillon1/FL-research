@@ -24,7 +24,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
         qdrant_url: str = "http://localhost:6333",
         collection: str = "fl_updates",
         top_k: int = 10,
-        bootstrap_rounds: int = 5,
+        bootstrap_rounds: int = 15,
     ) -> None:
         # pass fraction train so base strategy knows how many clientes to sample each round
         super().__init__(fraction_train=fraction_train)
@@ -71,7 +71,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
         self.confirmed_poison = set()
 
         # Initial monitoring period: rounds 6-10
-        self.monitor_rounds = 10
+        self.monitor_rounds = 5
 
         # First decision: round 11 (if 5)
         self.first_decision_round = (
@@ -82,7 +82,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
         self.second_monitor_start = self.first_decision_round + 1
 
         # Minimum number of monitored rounds before a decision
-        self.min_monitor_rounds = 10
+        self.min_monitor_rounds = 5
 
     # Capture global weights BEFORE the round starts (needed for Δ_i)
     def configure_train(
@@ -387,7 +387,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
         #mean_score = float(np.mean(scores))
         #std_score = float(np.std(scores))
 
-        #threshold = mean_score + 0.3 * std_score 
+       # threshold = mean_score + 0.2 * std_score 
 
         #drop_idx = np.where(scores > threshold)[0] 
         #print(
@@ -398,7 +398,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
         #)
 
         ################ DISAGREEMENT SCORE ##############
-        
+        '''
         qdrant_threshold = float(np.mean(qdrant_scores) + np.std(qdrant_scores))
         faiss_threshold = float(np.mean(faiss_scores) + np.std(faiss_scores))
         chroma_threshold = float(np.mean(chroma_scores) + np.std(chroma_scores))
@@ -617,7 +617,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
             ],
             dtype=int
         )
-        
+        '''
         
         # starts by keeping all clients
         keep_mask = np.ones(n, dtype=bool)
