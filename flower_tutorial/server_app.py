@@ -24,7 +24,7 @@ def main(grid: Grid, context: Context) -> None:
 
     # Load global model
     global_model = Net()
-    ckpt_path = "final_model_fashion_mnist.pt"
+    ckpt_path = "final_model_mnist.pt"
     if os.path.exists(ckpt_path):
         print(f"[Checkpoint] Loading {ckpt_path} to resume training")
         # dictionary containing model params(weight,biases)
@@ -39,10 +39,10 @@ def main(grid: Grid, context: Context) -> None:
     fraction_train=fraction_train,
     drop_fraction=0.1,             
     qdrant_url="http://localhost:6333",
-    #collection="fl_updates_mnist_noniid_fresh1",
-    collection="fl_updates_fashion_mnist",
+    collection="fl_updates_mnist_noniid_fresh1",
+    #collection="fl_updates_fashion_mnist",
     top_k=10,# when comparing updates check 10 most similiar vectors
-    bootstrap_rounds= 5, # first five rounds as baseline phase
+    bootstrap_rounds= 15, # first five rounds as baseline phase
 )
     result = strategy.start(
         grid=grid,
