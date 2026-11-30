@@ -10,6 +10,131 @@ from flwr.serverapp import Grid, ServerApp
 from .task import Net
 from .flower_tutorialSTRGY import VdbQdrantFilteredFedAvg
 
+from flwr.serverapp.strategy import FedMedian
+
+
+class AttackAwareCWM(FedMedian):
+    def __init__(self, bootstrap_rounds=5, **kwargs):
+        super().__init__(**kwargs)
+        self.bootstrap_rounds = bootstrap_rounds
+        self.eval_history = []
+        self.detection_history = []
+        self.train_loss_history = []
+
+    def configure_train(
+        self, server_round, arrays, train_config, grid
+    ):
+        round_config = ConfigRecord({
+            **dict(train_config),
+            "server_round": server_round,
+            "attack_active": server_round > self.bootstrap_rounds,
+        })
+
+        return super().configure_train(
+            server_round,
+            arrays,
+            round_config,
+            grid,
+        )
+
+    def aggregate_train(self, server_round, replies):
+        replies_list = list(replies)
+
+        for msg in replies_list:
+            if "metrics" not in msg.content:
+                continue
+
+            metrics = dict(msg.content["metrics"])
+            cid = int(metrics["client_id"])
+            completed = int(metrics.get("epochs_completed", 0))
+
+            for epoch in range(1, completed + 1):
+                key = f"epoch_{epoch}_loss"
+                if key in metrics:
+                    self.train_loss_history.append(
+                        (server_round, cid, epoch, float(metrics[key]))
+                    )
+
+        print(
+            f"[Round {server_round}] CWM aggregation | "
+            f"attack_active={server_round > self.bootstrap_rounds} | "
+            f"received={len(replies_list)} updates"
+        )
+
+        return super().aggregate_train(server_round, replies_list)
+
+    def aggregate_evaluate(self, server_round, replies):
+        result = super().aggregate_evaluate(server_round, replies)
+
+        if result is not None:
+            metrics = dict(result)
+            if "eval_acc" in metrics and "eval_loss" in metrics:
+                self.eval_history.append((
+                    server_round,
+                    float(metrics["eval_loss"]),
+                    float(metrics["eval_acc"]),
+                ))
+
+        return result
+
+
+'''
+from flwr.serverapp.strategy import Krum
+class AttackAwareKrum(Krum):
+    def __init__(self, bootstrap_rounds=5, **kwargs):
+        super().__init__(**kwargs)
+        self.bootstrap_rounds = bootstrap_rounds
+        self.eval_history = []
+        self.selected_clients = []
+
+    def configure_train(
+        self, server_round, arrays, train_config, grid
+    ):
+        config = ConfigRecord({
+            **dict(train_config),
+            "server_round": server_round,
+            "attack_active": (
+                server_round > self.bootstrap_rounds
+            ),
+        })
+
+        return super().configure_train(
+            server_round, arrays, config, grid
+        )
+
+    def aggregate_train(self, server_round, replies):
+        arrays, metrics = super().aggregate_train(
+            server_round, replies
+        )
+
+        if arrays is not None and metrics is not None:
+            cid = int(round(float(metrics["client_id"])))
+            self.selected_clients.append((server_round, cid))
+
+            print(
+                f"[KRUM] Round {server_round} "
+                f"| Selected Client: {cid} "
+                f"| Malicious: {cid == 4 and server_round > self.bootstrap_rounds}"
+            )
+
+        return arrays, metrics
+
+    def aggregate_evaluate(self, server_round, replies):
+        metrics = super().aggregate_evaluate(
+            server_round, replies
+        )
+
+        if metrics is not None:
+            m = dict(metrics)
+            if "eval_acc" in m and "eval_loss" in m:
+                self.eval_history.append((
+                    server_round,
+                    float(m["eval_loss"]),
+                    float(m["eval_acc"]),
+                ))
+
+        return metrics
+'''
 # Create ServerApp
 app = ServerApp()
 
@@ -24,7 +149,7 @@ def main(grid: Grid, context: Context) -> None:
 
     # Load global model
     global_model = Net()
-    ckpt_path = "final_model_mnist.pt"
+    ckpt_path = "final_model_fashion_CWM.pt"
     if os.path.exists(ckpt_path):
         print(f"[Checkpoint] Loading {ckpt_path} to resume training")
         # dictionary containing model params(weight,biases)
@@ -35,14 +160,23 @@ def main(grid: Grid, context: Context) -> None:
         print("[Checkpoint] No checkpoint found, starting fresh")
     arrays = ArrayRecord(global_model.state_dict())# takes model weights and wraps them in flower
 
-    strategy = VdbQdrantFilteredFedAvg(
-    fraction_train=fraction_train,
-    drop_fraction=0.1,             
-    qdrant_url="http://localhost:6333",
-    collection="fl_updates_mnist_noniid_fresh1",
+   #strategy = VdbQdrantFilteredFedAvg(
+   #fraction_train=fraction_train,
+    #drop_fraction=0.1,             
+    #qdrant_url="http://localhost:6333",
+    #collection="fl_updates_mnist_noniid_fresh1",
     #collection="fl_updates_fashion_mnist",
-    top_k=10,# when comparing updates check 10 most similiar vectors
-    bootstrap_rounds= 15, # first five rounds as baseline phase
+    #top_k=10,# when comparing updates check 10 most similiar vectors
+    #bootstrap_rounds= 15, # first five rounds as baseline phase
+#)
+    #strategy = AttackAwareKrum(
+    #fraction_train=fraction_train,
+    #num_malicious_nodes=1,
+    #bootstrap_rounds=5,
+#)
+    strategy = AttackAwareCWM(
+    fraction_train=fraction_train,
+    bootstrap_rounds=5,
 )
     result = strategy.start(
         grid=grid,
@@ -57,8 +191,8 @@ def main(grid: Grid, context: Context) -> None:
     print(f"[Checkpoint] Saved model to {ckpt_path}")
     
     print("DEBUG eval_history:", strategy.eval_history)
-    print("DEBUG detection_history:", strategy.detection_history)
-    print("DEBUG train_loss_history:",strategy.train_loss_history)
+    #print("DEBUG detection_history:", strategy.detection_history)
+    #print("DEBUG train_loss_history:",strategy.train_loss_history)
     # check if have data
     if strategy.eval_history:
 
@@ -70,18 +204,19 @@ def main(grid: Grid, context: Context) -> None:
         plt.plot(eval_rounds, accs, marker="o", label="Model Accuracy")
         plt.xlabel("Communication Round")
         plt.ylabel("Accuracy")
-        plt.ylim(.80, 1) 
+        plt.ylim(0, 1) 
         # show rounds as whole numbers
         plt.xticks(range(1, num_rounds + 1))
         # show accuracy as 80,85,90,95,100
-        plt.yticks([0.80, 0.85, 0.90, 0.95, 1.00], ["0.80", "0.85", "0.90", "0.95", "1.00"])
+        plt.yticks(np.arange(0, 1.01, 0.10))
+       #plt.yticks([0.80, 0.85, 0.90, 0.95, 1.00], ["0.80", "0.85", "0.90", "0.95", "1.00"])
         plt.title("Accuracy Across Rounds")
         plt.grid(True)
         plt.legend(loc="lower right")
         plt.tight_layout()
-        plt.savefig("accuracy_rounds.png", dpi=300)
+        plt.savefig("accuracy_rounds_krum.png", dpi=300)
         print("Saved accuracy_rounds.png")
-
+    '''
     #  Poisoned detections plot (BAR CHART)
     # Build a dict {round: hit} so we can fill missing rounds with 0
         det_map = {}
@@ -199,3 +334,4 @@ def main(grid: Grid, context: Context) -> None:
         plt.close()
 
         print("Saved train_loss.png")
+    '''

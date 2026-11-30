@@ -36,14 +36,14 @@ class Net(nn.Module):
 BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / "data"
     
-mnist_transform = Compose([
-        ToTensor(),
-        Normalize((0.1307,), (0.3081,))
-    ])
-#fashion_transform = Compose([
-    #ToTensor(),
-    #Normalize((0.2860,), (0.3530,))
-#])
+#mnist_transform = Compose([
+        #ToTensor(),
+        #Normalize((0.1307,), (0.3081,))
+    #])
+fashion_transform = Compose([
+    ToTensor(),
+    Normalize((0.2860,), (0.3530,))
+])
 
 
 def create_non_iid_partitions(dataset, num_clients=5, shards_per_client=4, seed=25):
@@ -162,33 +162,33 @@ def load_data(
         ])
 
     # Official MNIST training set
-    train_base = datasets.MNIST(
-        root=DATA_DIR,
-        train=True,
-        download=True,
-        transform=mnist_transform
-    )
-
-    # Official MNIST testing set
-    test_base = datasets.MNIST(
-        root=DATA_DIR,
-        train=False,
-        download=True,
-        transform=mnist_transform
-    )
-    #train_base = datasets.FashionMNIST(
+    #train_base = datasets.MNIST(
         #root=DATA_DIR,
         #train=True,
-        #download=False,
-        #transform=fashion_transform
+        #download=True,
+        #transform=mnist_transform
     #)
 
-    #test_base = datasets.FashionMNIST(
+    # Official MNIST testing set
+    #test_base = datasets.MNIST(
         #root=DATA_DIR,
         #train=False,
-        #download=False,
-        #transform=fashion_transform
-   #)
+        #download=True,
+        #transform=mnist_transform
+    #)
+    train_base = datasets.FashionMNIST(
+        root=DATA_DIR,
+        train=True,
+        download=False,
+        transform=fashion_transform
+    )
+
+    test_base = datasets.FashionMNIST(
+        root=DATA_DIR,
+        train=False,
+        download=False,
+        transform=fashion_transform
+   )
 
     # Create non-IID partitions
     train_partitions = create_non_iid_partitions(
