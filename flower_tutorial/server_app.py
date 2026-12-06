@@ -160,24 +160,24 @@ def main(grid: Grid, context: Context) -> None:
         print("[Checkpoint] No checkpoint found, starting fresh")
     arrays = ArrayRecord(global_model.state_dict())# takes model weights and wraps them in flower
 
-   #strategy = VdbQdrantFilteredFedAvg(
-   #fraction_train=fraction_train,
-    #drop_fraction=0.1,             
-    #qdrant_url="http://localhost:6333",
-    #collection="fl_updates_mnist_noniid_fresh1",
-    #collection="fl_updates_fashion_mnist",
-    #top_k=10,# when comparing updates check 10 most similiar vectors
-    #bootstrap_rounds= 15, # first five rounds as baseline phase
+   strategy = VdbQdrantFilteredFedAvg(
+   fraction_train=fraction_train,
+    drop_fraction=0.1,             
+    qdrant_url="http://localhost:6333",
+    collection="fl_updates_mnist_noniid_fresh1",
+    collection="fl_updates_fashion_mnist",
+    top_k=10,# when comparing updates check 10 most similiar vectors
+    bootstrap_rounds= 15, # first five rounds as baseline phase
 #)
     #strategy = AttackAwareKrum(
     #fraction_train=fraction_train,
     #num_malicious_nodes=1,
     #bootstrap_rounds=5,
 #)
-    strategy = AttackAwareCWM(
-    fraction_train=fraction_train,
-    bootstrap_rounds=5,
-)
+    #strategy = AttackAwareCWM(
+    #fraction_train=fraction_train,
+    #bootstrap_rounds=5,
+#)
     result = strategy.start(
         grid=grid,
         initial_arrays=arrays, # provides intial global model weights
@@ -216,7 +216,7 @@ def main(grid: Grid, context: Context) -> None:
         plt.tight_layout()
         plt.savefig("accuracy_rounds_krum.png", dpi=300)
         print("Saved accuracy_rounds.png")
-    '''
+    
     #  Poisoned detections plot (BAR CHART)
     # Build a dict {round: hit} so we can fill missing rounds with 0
         det_map = {}
@@ -334,4 +334,4 @@ def main(grid: Grid, context: Context) -> None:
         plt.close()
 
         print("Saved train_loss.png")
-    '''
+    
