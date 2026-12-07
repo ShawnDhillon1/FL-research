@@ -10,9 +10,9 @@ from flwr.serverapp import Grid, ServerApp
 from .task import Net
 from .flower_tutorialSTRGY import VdbQdrantFilteredFedAvg
 
-from flwr.serverapp.strategy import FedMedian
+#from flwr.serverapp.strategy import FedMedian
 
-
+'''
 class AttackAwareCWM(FedMedian):
     def __init__(self, bootstrap_rounds=5, **kwargs):
         super().__init__(**kwargs)
@@ -77,7 +77,7 @@ class AttackAwareCWM(FedMedian):
 
         return result
 
-
+'''
 '''
 from flwr.serverapp.strategy import Krum
 class AttackAwareKrum(Krum):
@@ -149,7 +149,7 @@ def main(grid: Grid, context: Context) -> None:
 
     # Load global model
     global_model = Net()
-    ckpt_path = "final_model_fashion_CWM.pt"
+    ckpt_path = "final_model_fashion_mnist.pt"
     if os.path.exists(ckpt_path):
         print(f"[Checkpoint] Loading {ckpt_path} to resume training")
         # dictionary containing model params(weight,biases)
@@ -160,15 +160,15 @@ def main(grid: Grid, context: Context) -> None:
         print("[Checkpoint] No checkpoint found, starting fresh")
     arrays = ArrayRecord(global_model.state_dict())# takes model weights and wraps them in flower
 
-   strategy = VdbQdrantFilteredFedAvg(
-   fraction_train=fraction_train,
-    drop_fraction=0.1,             
-    qdrant_url="http://localhost:6333",
-    collection="fl_updates_mnist_noniid_fresh1",
-    collection="fl_updates_fashion_mnist",
-    top_k=10,# when comparing updates check 10 most similiar vectors
-    bootstrap_rounds= 15, # first five rounds as baseline phase
-#)
+    strategy = VdbQdrantFilteredFedAvg(
+        fraction_train=fraction_train,
+        drop_fraction=0.1,             
+        qdrant_url="http://localhost:6333",
+        collection="fl_updates_mnist_noniid_fresh1",
+        #collection="fl_updates_fashion_mnist",
+        top_k=10,# when comparing updates check 10 most similiar vectors
+        bootstrap_rounds= 15, # first five rounds as baseline phase
+    )
     #strategy = AttackAwareKrum(
     #fraction_train=fraction_train,
     #num_malicious_nodes=1,
@@ -214,7 +214,7 @@ def main(grid: Grid, context: Context) -> None:
         plt.grid(True)
         plt.legend(loc="lower right")
         plt.tight_layout()
-        plt.savefig("accuracy_rounds_krum.png", dpi=300)
+        plt.savefig("accuracy_rounds.png", dpi=300)
         print("Saved accuracy_rounds.png")
     
     #  Poisoned detections plot (BAR CHART)
