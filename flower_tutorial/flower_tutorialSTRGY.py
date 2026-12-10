@@ -71,7 +71,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
         self.confirmed_poison = set()
 
         # Initial monitoring period: rounds 6-10
-        self.monitor_rounds = 5
+        self.monitor_rounds = 15
 
         # First decision: round 11 (if 5)
         self.first_decision_round = (
@@ -82,7 +82,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
         self.second_monitor_start = self.first_decision_round + 1
 
         # Minimum number of monitored rounds before a decision
-        self.min_monitor_rounds = 5
+        self.min_monitor_rounds = 15
 
     # Capture global weights BEFORE the round starts (needed for Δ_i)
     def configure_train(
@@ -376,26 +376,26 @@ class VdbQdrantFilteredFedAvg(FedAvg):
 
         ################ SOFT DECISON ##############
         
-        k_drop = int(np.ceil(self.drop_fraction * n)) # computes how many clients to drop
-        k_drop = max(0, min(k_drop, n - 1))  # never drop all, aggregation will fail
+        #k_drop = int(np.ceil(self.drop_fraction * n)) # computes how many clients to drop
+        #k_drop = max(0, min(k_drop, n - 1))  # never drop all, aggregation will fail
         #sorts clients indices by score high to lowest. then top k drop
-        soft_drop_idx = np.argsort(scores, kind="stable")[::-1][:k_drop]
+        #soft_drop_idx = np.argsort(scores, kind="stable")[::-1][:k_drop]
         # for only SD
-        drop_idx = soft_drop_idx
+        #drop_idx = soft_drop_idx
         
         ############### HARD DECISION THRESHOLD ##############
-        #mean_score = float(np.mean(scores))
-       #std_score = float(np.std(scores))
+        mean_score = float(np.mean(scores))
+        std_score = float(np.std(scores))
 
-        #threshold = mean_score + 0.2 * std_score 
+        threshold = mean_score + 0.2 * std_score 
 
-        #drop_idx = np.where(scores > threshold)[0] 
-        #print(
-            #f"[Round {server_round}] "
-            #f"mean={mean_score:.4f} "
-            #f"std={std_score:.4f} "
-            #f"threshold={threshold:.4f}"
-        #)
+        drop_idx = np.where(scores > threshold)[0] 
+        print(
+            f"[Round {server_round}] "
+            f"mean={mean_score:.4f} "
+            f"std={std_score:.4f} "
+            f"threshold={threshold:.4f}"
+        )
 
         ################ DISAGREEMENT SCORE ##############
         '''
