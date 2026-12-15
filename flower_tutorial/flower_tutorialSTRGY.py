@@ -42,13 +42,13 @@ class VdbQdrantFilteredFedAvg(FedAvg):
         self.faiss_vectors = []
         # CHROMA
         self.chroma_client = chromadb.PersistentClient(
-            path="./chroma_storage_fashion_mnist"
-            #path="./chroma_storage_mnist"
+            #path="./chroma_storage_fashion_mnist"
+            path="./chroma_storage_mnist"
         )
         self.chroma_collection = (
             self.chroma_client.get_or_create_collection(
-                name="fl_updates_chroma_fashion_mnist"
-                #name="fl_updates_chroma_mnist"
+                #name="fl_updates_chroma_fashion_mnist"
+                name="fl_updates_chroma_mnist"
             )
         )
 
@@ -71,7 +71,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
         self.confirmed_poison = set()
 
         # Initial monitoring period: rounds 6-10
-        self.monitor_rounds = 15
+        self.monitor_rounds = 5
 
         # First decision: round 11 (if 5)
         self.first_decision_round = (
@@ -82,7 +82,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
         self.second_monitor_start = self.first_decision_round + 1
 
         # Minimum number of monitored rounds before a decision
-        self.min_monitor_rounds = 15
+        self.min_monitor_rounds = 5
 
     # Capture global weights BEFORE the round starts (needed for Δ_i)
     def configure_train(

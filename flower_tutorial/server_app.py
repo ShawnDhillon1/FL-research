@@ -149,7 +149,7 @@ def main(grid: Grid, context: Context) -> None:
 
     # Load global model
     global_model = Net()
-    ckpt_path = "final_model_fashion_mnist.pt"
+    ckpt_path = "final_model_mnist.pt"
     if os.path.exists(ckpt_path):
         print(f"[Checkpoint] Loading {ckpt_path} to resume training")
         # dictionary containing model params(weight,biases)
