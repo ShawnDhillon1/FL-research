@@ -24,7 +24,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
         qdrant_url: str = "http://localhost:6333",
         collection: str = "fl_updates",
         top_k: int = 10,
-        bootstrap_rounds: int = 10,
+        bootstrap_rounds: int = 15,
     ) -> None:
         # pass fraction train so base strategy knows how many clientes to sample each round
         super().__init__(fraction_train=fraction_train)
@@ -42,13 +42,13 @@ class VdbQdrantFilteredFedAvg(FedAvg):
         self.faiss_vectors = []
         # CHROMA
         self.chroma_client = chromadb.PersistentClient(
-            #path="./chroma_storage_fashion_mnist"
-            path="./chroma_storage_mnist"
+            path="./chroma_storage_fashion_mnist"
+            #path="./chroma_storage_mnist"
         )
         self.chroma_collection = (
             self.chroma_client.get_or_create_collection(
-                #name="fl_updates_chroma_fashion_mnist"
-                name="fl_updates_chroma_mnist"
+                name="fl_updates_chroma_fashion_mnist"
+                #name="fl_updates_chroma_mnist"
             )
         )
 
@@ -71,7 +71,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
         self.confirmed_poison = set()
 
         # Initial monitoring period: rounds 6-10
-        self.monitor_rounds = 15
+        self.monitor_rounds = 5
 
         # First decision: round 11 (if 5)
         self.first_decision_round = (
@@ -82,7 +82,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
         self.second_monitor_start = self.first_decision_round + 1
 
         # Minimum number of monitored rounds before a decision
-        self.min_monitor_rounds = 15
+        self.min_monitor_rounds = 5
 
     # Capture global weights BEFORE the round starts (needed for Δ_i)
     def configure_train(
@@ -376,29 +376,29 @@ class VdbQdrantFilteredFedAvg(FedAvg):
 
         ################ SOFT DECISON ##############
         
-        k_drop = int(np.ceil(self.drop_fraction * n)) # computes how many clients to drop
-        k_drop = max(0, min(k_drop, n - 1))  # never drop all, aggregation will fail
+        #k_drop = int(np.ceil(self.drop_fraction * n)) # computes how many clients to drop
+        #k_drop = max(0, min(k_drop, n - 1))  # never drop all, aggregation will fail
         #sorts clients indices by score high to lowest. then top k drop
-        soft_drop_idx = np.argsort(scores, kind="stable")[::-1][:k_drop]
+        #soft_drop_idx = np.argsort(scores, kind="stable")[::-1][:k_drop]
         # for only SD
-        drop_idx = soft_drop_idx
+        #drop_idx = soft_drop_idx
         
         ############### HARD DECISION THRESHOLD ##############
-        #mean_score = float(np.mean(scores))
-        #std_score = float(np.std(scores))
+        mean_score = float(np.mean(scores))
+        std_score = float(np.std(scores))
 
-       # threshold = mean_score + 0.2 * std_score 
+        threshold = mean_score + 0.2 * std_score 
 
-        #drop_idx = np.where(scores > threshold)[0] 
-        #print(
-            #f"[Round {server_round}] "
-            #f"mean={mean_score:.4f} "
-            #f"std={std_score:.4f} "
-            #f"threshold={threshold:.4f}"
-        #)
+        drop_idx = np.where(scores > threshold)[0] 
+        print(
+            f"[Round {server_round}] "
+            f"mean={mean_score:.4f} "
+            f"std={std_score:.4f} "
+            f"threshold={threshold:.4f}"
+        )
 
         ################ DISAGREEMENT SCORE ##############
-        
+        '''
         qdrant_threshold = float(np.mean(qdrant_scores) + np.std(qdrant_scores))
         faiss_threshold = float(np.mean(faiss_scores) + np.std(faiss_scores))
         chroma_threshold = float(np.mean(chroma_scores) + np.std(chroma_scores))
@@ -618,7 +618,7 @@ class VdbQdrantFilteredFedAvg(FedAvg):
             dtype=int
         )
         
-    
+    '''
 
         
         # starts by keeping all clients
